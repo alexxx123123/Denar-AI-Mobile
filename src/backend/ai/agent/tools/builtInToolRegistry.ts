@@ -21,6 +21,7 @@ import type {
   SystemCapabilityServices,
   SystemCapabilitySourceDependencies,
 } from './builtInToolSource';
+import { createDataTools } from './dataTools';
 import {
   createDesktopDispatchTools,
   DESKTOP_DISPATCH_LAST_TARGET_KEY,
@@ -159,6 +160,11 @@ export const BUILT_IN_TOOL_FAMILIES: readonly BuiltInToolFamilyFactory[] = [
     id: 'fileRangeTools',
     capabilities: ['scan_text', 'read_archive', 'extract_archive'],
     create: (ctx) => createFileRangeTools(ctx.fileAccess),
+  },
+  {
+    id: 'dataTools',
+    capabilities: ['query_data'],
+    create: (ctx) => createDataTools(ctx.fileAccess),
   },
   {
     id: 'writeFile',
