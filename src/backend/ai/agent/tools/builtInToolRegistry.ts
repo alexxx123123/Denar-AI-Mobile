@@ -36,6 +36,7 @@ import {
 import { createEditFileTool } from './editFileTool';
 import { createFileLibraryManagementTools } from './fileLibraryManagementTools';
 import { createFileLibraryTools, createSearchFileContentTool } from './fileLibraryTools';
+import { createFileRangeTools } from './fileRangeTools';
 import { createFilePartHandler } from './fileWriteParts';
 import { createHttpRequestTool } from './httpRequestTool';
 import { createMcpManagementTools } from './mcpManagementTools';
@@ -153,6 +154,11 @@ export const BUILT_IN_TOOL_FAMILIES: readonly BuiltInToolFamilyFactory[] = [
     create: (ctx) => [
       createSearchFileContentTool(ctx.fileAccess, managedFileResolver, ctx.readContent),
     ],
+  },
+  {
+    id: 'fileRangeTools',
+    capabilities: ['scan_text', 'read_archive', 'extract_archive'],
+    create: (ctx) => createFileRangeTools(ctx.fileAccess),
   },
   {
     id: 'writeFile',
