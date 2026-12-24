@@ -690,6 +690,40 @@ describe('turn preparation', () => {
     expect(readBytes).toHaveBeenCalledTimes(1);
   });
 
+  test('the tool can continue beyond the sent excerpt without another read until the revision changes', async () => {
+    const harness = createHarness();
+    const body = new TextEncoder().encode('x'.repeat(200_000) + '\ntail');
+    const source = { ...fact(FILE_ENTRY_ID, 'large.txt', 'text/plain', body.length), revision: 1 };
+    harness.files.resolveAvailable = async () => new Map([[FILE_ENTRY_ID, source]]);
+    const read = jest.fn(async () => body);
+    harness.files.readAsBytes = read;
+    harness.getSystemTools.mockImplementation(async ({ resources, readContent }) => [
+      createReadFileTool(harness.files, resources, 'anydoc', undefined, true, readContent),
+    ]);
+    const signal = new AbortController().signal;
+    const plan = await prepareTurn(
+      harness.dependencies,
+      {
+        ...textInput(),
+        parts: [{ type: 'file', fileEntryId: FILE_ENTRY_ID, mediaType: source.mediaType }],
+      },
+      signal,
+    );
+    expect(plan.runtimeContentAttachments.get(FILE_ENTRY_ID)).toMatchObject({ truncated: true });
+    const secondLine = () =>
+      plan.tools[0]!.execute({
+        input: { file_entry_id: FILE_ENTRY_ID, start_line: 2 },
+        signal,
+        toolCallId: 'read-' + source.revision,
+        turnId: 'turn-1',
+      });
+    expect((await secondLine()).value).toMatchObject({ text: 'tail', revision: 1 });
+    expect(read).toHaveBeenCalledTimes(1);
+    source.revision++;
+    read.mockResolvedValueOnce(new TextEncoder().encode('first\nupdated'));
+    expect((await secondLine()).value).toMatchObject({ text: 'updated', revision: 2 });
+  });
+
   test('a standard-mode tool can read an unclassified text file on demand', async () => {
     const harness = createHarness();
     const file = fact(FILE_ENTRY_ID, 'settings.custom', 'application/octet-stream', 26);
@@ -906,13 +940,21 @@ describe('turn preparation', () => {
       const ir = { unknownFutureField: { text: '原始结果🍒' } };
       jest
         .mocked(parseAnydocDocument)
+        .mockClear()
         .mockResolvedValue({ status: 'ok', ir, assets: [], warnings: ['unchanged'] });
       harness.getAgent.mockImplementationOnce(async () => {
         mode = 'builtin';
         return AGENT;
       });
       harness.getSystemTools.mockImplementation(async (input) => [
-        createReadFileTool(harness.files, input.resources, input.documentParserMode),
+        createReadFileTool(
+          harness.files,
+          input.resources,
+          input.documentParserMode,
+          undefined,
+          true,
+          input.readContent,
+        ),
       ]);
       const parts = [{ type: 'file' as const, fileEntryId: FILE_ENTRY_ID, mediaType }];
       const plan =
@@ -959,6 +1001,7 @@ describe('turn preparation', () => {
         format: 'json-fragment',
         text: JSON.stringify(ir),
       });
+      expect(parseAnydocDocument).toHaveBeenCalledTimes(1);
 
       const history = [{ ...textMessage('old-input', 'old-turn'), parts: plan.userParts }];
       const originalHistory = JSON.parse(JSON.stringify(history));
@@ -1070,6 +1113,7 @@ describe('turn preparation', () => {
       resources: plan.resources,
       dispatchedDesktopSessions: [],
       documentParserMode: 'anydoc',
+      readContent: expect.objectContaining({ documentParserMode: 'anydoc' }),
       resolveUsageAttribution: plan.usageAttribution.resolve,
     });
     // Tools read the attribution when they run; the Host binds the message after reservation.

@@ -41,6 +41,7 @@ import type {
   RuntimeModelPreflight,
   RuntimeModel,
 } from '../runtime';
+import type { createReadFileContentReader } from '../tools/readFileTool';
 import { collectNestedToolParents, type RuntimeAttachmentContents } from './turnRuntimeInput';
 
 const NO_IMAGE_MEDIA_CAPABILITIES = { image: false, video: true, audio: true } as const;
@@ -272,6 +273,7 @@ export async function resolveRuntimeContentAttachments(
   documentParserMode: DocumentParserMode,
   selectedModel?: RuntimeModel,
   mode: AgentMode = 'standard',
+  readContent?: ReturnType<typeof createReadFileContentReader>,
 ): Promise<RuntimeAttachmentContents> {
   if (mode === 'pure') {
     return new Map();
@@ -325,8 +327,11 @@ export async function resolveRuntimeContentAttachments(
       currentFileEntryIds,
       historicalFileEntryIds,
       readBytes: (file, readSignal) => files.readAsBytes(file, readSignal),
-      readDocumentText: (file, readSignal, mode) => files.readDocumentText(file, readSignal, mode),
-      readImageText: (file, readSignal) => files.readImageText(file, readSignal),
+      readDocumentText: (file, readSignal, mode) =>
+        files.readDocumentText(file, readSignal, mode, readContent?.ocrEngine),
+      readImageText: (file, readSignal) =>
+        files.readImageText(file, readSignal, readContent?.ocrEngine),
+      onContent: readContent?.remember,
       signal,
       documentParserMode,
       allowDeferredDocuments: mode === 'standard',
