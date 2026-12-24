@@ -30,7 +30,7 @@ export type TextAttachmentLimits = {
 export type PreparedFileAttachment = {
   file: FileAttachmentFact;
   report: FileAttachmentReport;
-  /** Untrusted user content; the caller owns the runtime envelope. Direct images have no body. */
+  /** Untrusted user content. Direct images and reference-only attachments have no body here. */
   content?: FileAttachmentContent;
 };
 
@@ -64,8 +64,7 @@ export async function prepareFileAttachments(
   });
   const historicalIds = (input.historicalFileEntryIds ?? []).filter((id) => {
     const file = input.availableFiles.get(id);
-    const mode = file && fileAttachmentMode(file);
-    return mode;
+    return file && fileAttachmentMode(file, input.target);
   });
   // Attached images, current and historical, are charged first; embedded document images get
   // what remains of their budget. Text files have their own budget below.
@@ -92,8 +91,12 @@ export async function prepareFileAttachments(
   const result = new Map<string, PreparedFileAttachment>();
   for (const [id, count] of counts) {
     const file = input.availableFiles.get(id)!;
-    const mode = fileAttachmentMode(file)!;
-    if (mode === 'audio' || (mode === 'image' && input.target.acceptsImages)) {
+    const mode = fileAttachmentMode(file, input.target)!;
+    if (
+      mode === 'reference' ||
+      mode === 'audio' ||
+      (mode === 'image' && input.target.acceptsImages)
+    ) {
       result.set(id, { file, report: { mode, sourceTruncated: false, requestTruncated: false } });
       continue;
     }

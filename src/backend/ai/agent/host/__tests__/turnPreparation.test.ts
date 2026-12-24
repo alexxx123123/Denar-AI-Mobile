@@ -2,10 +2,11 @@ import type { FileLibraryService } from '@/backend/data/services/FileLibraryServ
 import type { PluginGuideSnapshot } from '@/backend/services/builtInMcp';
 import { callableCloudModels } from '@/backend/services/cloud/__tests__/_cloudFixtures';
 import { parseAnydocDocument } from '@/backend/services/file/anydocParser';
-import type {
-  AgentMessageView,
-  AgentSessionView,
-  AgentSubmitMessageInput,
+import {
+  AgentMessagePartSchema,
+  type AgentMessageView,
+  type AgentSessionView,
+  type AgentSubmitMessageInput,
 } from '@/shared/contracts/agent';
 import {
   CLOUD_AUTO_MODEL_ID,
@@ -629,6 +630,90 @@ describe('turn preparation', () => {
         }),
       }),
     ]);
+  });
+
+  test('standard mode keeps a managed reference alongside readable files and replays it without reading the binary', async () => {
+    const harness = createHarness();
+    const archive = fact(FILE_ENTRY_ID, 'archive.zip', 'application/zip', 80 * 1024 * 1024);
+    const notes = fact('00000000-0000-7000-8000-000000000002', 'notes.txt', 'text/plain', 5);
+    const files = [archive, notes];
+    harness.files.resolveAvailable = async () =>
+      new Map(files.map((file) => [file.fileEntryId, file]));
+    const readBytes = jest.fn(async () => new TextEncoder().encode('hello'));
+    harness.files.readAsBytes = readBytes;
+    const signal = new AbortController().signal;
+    const plan = await prepareTurn(
+      harness.dependencies,
+      {
+        ...textInput(),
+        parts: files.map(({ fileEntryId, mediaType }) => ({
+          type: 'file',
+          fileEntryId,
+          mediaType,
+        })),
+      },
+      signal,
+    );
+
+    expect(plan.resources.fileEntryIds.has(archive.fileEntryId)).toBe(true);
+    const reference = plan.runtimeContentAttachments.get(archive.fileEntryId);
+    expect(reference).toMatchObject({
+      type: 'text-attachment',
+      fileEntryId: archive.fileEntryId,
+      name: archive.name,
+      mediaType: archive.mediaType,
+      trust: 'untrusted-user-content',
+      text: expect.stringContaining('File reference only'),
+    });
+    expect(reference).not.toHaveProperty('inlinePdf');
+    expect(plan.runtimeContentAttachments.get(notes.fileEntryId)).toMatchObject({ text: 'hello' });
+    expect(readBytes).toHaveBeenCalledTimes(1);
+    expect(readBytes).toHaveBeenCalledWith(notes, signal);
+    const stored = AgentMessagePartSchema.parse(plan.userParts[0]);
+    expect(stored).toMatchObject({
+      type: 'file',
+      fileEntryId: archive.fileEntryId,
+      purpose: 'input-attachment',
+      attachmentReport: { mode: 'reference' },
+    });
+
+    harness.loadRuntimeTurnContext.mockResolvedValue({
+      anchorFound: true,
+      hasMessages: true,
+      history: [{ ...textMessage('old-input', 'old-turn'), parts: [stored] }],
+      referencedFileEntryIds: [archive.fileEntryId],
+    });
+    const next = await prepareTurn(harness.dependencies, textInput(), signal);
+    expect(
+      toRuntimeHistory(next.history, next.runtimeContentAttachments)[0]?.messages[0]?.parts,
+    ).toEqual([reference]);
+    expect(readBytes).toHaveBeenCalledTimes(1);
+  });
+
+  test('a standard-mode tool can read an unclassified text file on demand', async () => {
+    const harness = createHarness();
+    const file = fact(FILE_ENTRY_ID, 'settings.custom', 'application/octet-stream', 26);
+    harness.files.resolveAvailable = async () => new Map([[FILE_ENTRY_ID, file]]);
+    harness.getSystemTools.mockImplementation(async ({ resources }) => [
+      createReadFileTool(harness.files, resources),
+    ]);
+    const signal = new AbortController().signal;
+    const plan = await prepareTurn(
+      harness.dependencies,
+      {
+        ...textInput(),
+        parts: [{ type: 'file', fileEntryId: FILE_ENTRY_ID, mediaType: file.mediaType }],
+      },
+      signal,
+    );
+    expect(harness.files.readAsBytes).not.toHaveBeenCalled();
+    const result = await plan.tools[0]!.execute({
+      input: { file_entry_id: FILE_ENTRY_ID },
+      signal,
+      toolCallId: 'read-1',
+      turnId: 'turn-1',
+    });
+    expect(result.value).toMatchObject({ status: 'ok', text: 'trusted only as user input' });
   });
 
   test('minimal mode sends text files without discovering tools', async () => {

@@ -16,6 +16,7 @@ import {
   FileAttachmentError,
   type DocumentParserMode,
   type FileAttachmentIssue,
+  type FileAttachmentTarget,
 } from '@/shared/contracts/fileAttachment';
 import type { AgentMode } from '@/shared/data/types/agent';
 import { FileEntryIdSchema } from '@/shared/data/types/file';
@@ -164,6 +165,15 @@ export async function resolveManagedInput(
   return { availableFiles, inputFiles, parts: canonicalParts };
 }
 
+function chatAttachmentTarget(model: RuntimeModelPreflight, mode: AgentMode): FileAttachmentTarget {
+  return {
+    purpose: 'chat',
+    acceptsImages: model.inputModalities.includes('image'),
+    canReferenceUnsupportedFiles: mode === 'standard',
+    maxInputTokens: model.maxInputTokens,
+  };
+}
+
 /**
  * Request-level attachment gate: runtime capability, media admissibility, and
  * image limits — all before any network call. A text-only model receives OCR
@@ -178,7 +188,7 @@ export function assertAttachmentRequestSupported(
   model: RuntimeModelPreflight,
   mode: AgentMode = 'standard',
 ): void {
-  const acceptsImages = model.inputModalities.includes('image');
+  const target = chatAttachmentTarget(model, mode);
   const currentFiles = input.flatMap((part) => {
     if (part.type !== 'file') return [];
     const file = resources.inputFiles.get(part.fileEntryId);
@@ -194,7 +204,7 @@ export function assertAttachmentRequestSupported(
           name: file.name,
         });
       }
-      if (!acceptsImages) {
+      if (!target.acceptsImages) {
         fail('CAPABILITY_UNSUPPORTED', 'The selected model does not support image attachments.', {
           code: 'model-unsupported',
           fileEntryId: file.fileEntryId,
@@ -214,7 +224,7 @@ export function assertAttachmentRequestSupported(
     message.parts.flatMap((part) => {
       if (part.type !== 'file' || part.purpose !== 'input-attachment') return [];
       const file = resources.availableFiles.get(part.fileEntryId);
-      return file && fileAttachmentMode(file) ? [file] : [];
+      return file && fileAttachmentMode(file, target) ? [file] : [];
     }),
   );
   if (
@@ -225,15 +235,11 @@ export function assertAttachmentRequestSupported(
       code: 'runtime-unsupported',
     });
   }
-  const historicalImages = acceptsImages
+  const historicalImages = target.acceptsImages
     ? historicalFiles.filter((file) => fileAttachmentMode(file) === 'image')
     : [];
   try {
-    validateFileAttachments([...currentFiles, ...historicalImages], {
-      purpose: 'chat',
-      acceptsImages,
-      maxInputTokens: model.maxInputTokens,
-    });
+    validateFileAttachments([...currentFiles, ...historicalImages], target);
   } catch (error) {
     if (error instanceof FileAttachmentError) failAttachment(error);
     throw error;
@@ -328,11 +334,7 @@ export async function resolveRuntimeContentAttachments(
       deferDocument: (file) =>
         inlinePdfIds.has(file.fileEntryId) ||
         (providerDocuments && isDeepseekDocument(file.mediaType)),
-      target: {
-        purpose: 'chat',
-        acceptsImages: model.inputModalities.includes('image'),
-        maxInputTokens: model.maxInputTokens,
-      },
+      target: chatAttachmentTarget(model, mode),
     });
   } catch (error) {
     signal.throwIfAborted();
