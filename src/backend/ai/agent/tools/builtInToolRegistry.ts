@@ -52,6 +52,7 @@ import { createSkillInventoryTool } from './skill/skillInventoryTool';
 import { createSshFileTools } from './sshFileTools';
 import { createSshListConnectionsTool, createSshTool } from './sshTool';
 import { createTranscribeAudioTool } from './transcribeAudioTool';
+import { createVersionTools } from './versionTools';
 import { createDownloadFileTool, createWebTools } from './web';
 import type { WorkspaceFileAccess } from './workspaceFileAccess';
 import { createWriteFileTool } from './writeFileTool';
@@ -165,6 +166,17 @@ export const BUILT_IN_TOOL_FAMILIES: readonly BuiltInToolFamilyFactory[] = [
     id: 'dataTools',
     capabilities: ['query_data'],
     create: (ctx) => createDataTools(ctx.fileAccess),
+  },
+  {
+    id: 'versionTools',
+    capabilities: [
+      'diff_files',
+      'compare_documents',
+      'compare_workbooks',
+      'file_history',
+      'restore_version',
+    ],
+    create: (ctx) => createVersionTools(ctx.fileAccess),
   },
   {
     id: 'writeFile',
