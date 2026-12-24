@@ -83,12 +83,14 @@ export function requireLoadedWorkflows(
 /** Reuse trusted tool instruction sections; the model result contains a receipt, not a second body. */
 export function createLoadWorkflowTool(workflows: readonly PluginWorkflow[]): RuntimeTool {
   const catalog = new Map(workflows.map((workflow) => [workflow.id, workflow]));
+  const builtins = workflows
+    .filter((workflow) => !workflow.serverId)
+    .map((workflow) => `${workflow.id} (${workflow.description})`);
   return {
     ref: { source: 'builtin', capabilityId: LOAD_WORKFLOW_TOOL_NAME },
     providerName: LOAD_WORKFLOW_TOOL_NAME,
     displayName: LOAD_WORKFLOW_TOOL_NAME,
-    description:
-      'Load a built-in guide (e.g. builtin:openui) or plugin guide by workflow_id into system context. Loaded instructions persist for later turns; the reply is only a receipt. Finish this tool round and read them before dependent actions; do not combine loading and dependent actions in one script or round. Grants no tools, permissions or approval.',
+    description: `Load a guide by workflow_id into system context. ${builtins.length ? 'Built-in guides include ' + builtins.join(', ') + '. ' : ''}Loaded instructions persist for later turns. The reply is only a receipt. Finish the round and read the guide before dependent actions. Grants no tools, permissions or approval.`,
     inputSchema: toRuntimeInputSchema(inputSchema),
     approval: 'auto',
     effect: 'read',

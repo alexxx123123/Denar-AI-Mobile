@@ -68,6 +68,7 @@ import type {
 } from '../sessionStore/AgentSessionStore';
 import type { AskUserQuestion } from '../tools/askUserQuestionTool';
 import type { SystemCapabilitySource } from '../tools/builtInToolSource';
+import { getFileWorkflow } from '../tools/fileWorkflow';
 import { createReadFileContentReader } from '../tools/readFileTool';
 import type { AgentRuntimeToolResolver } from '../tools/runtimeTools';
 import {
@@ -1240,7 +1241,9 @@ export async function prepareResolvedTurn(
     scope,
   );
   const workflows: PluginWorkflow[] = [
-    ...(policy.canUseStandardTools && !scope.delegated ? [getOpenUIWorkflow()] : []),
+    ...(policy.canUseStandardTools && !scope.delegated
+      ? [getOpenUIWorkflow(), getFileWorkflow()]
+      : []),
     ...getPluginWorkflows(pluginGuides),
   ];
   let workflowInstructions: TurnPlan['workflowInstructions'] = [];

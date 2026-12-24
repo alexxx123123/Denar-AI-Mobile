@@ -2816,19 +2816,22 @@ describe('Skill turn preparation', () => {
     expect(rebuiltAfterCompaction.resources.fileEntryIds.has(FILE_ENTRY_ID)).toBe(true);
   });
 
-  test('exposes progressive OpenUI workflow loading on standard non-delegated turns and restores prior loads', async () => {
+  test('exposes progressive built-in workflow loading on standard non-delegated turns and restores prior loads', async () => {
     const harness = createHarness();
-    harness.loadWorkflowLoads.mockResolvedValueOnce(['builtin:openui']);
+    harness.loadWorkflowLoads.mockResolvedValueOnce(['builtin:openui', 'builtin:files']);
     const plan = await prepareTurn(harness.dependencies, textInput(), new AbortController().signal);
-    expect(plan.tools.some((item) => item.providerName === 'load_workflow')).toBe(true);
+    expect(plan.tools.find((item) => item.providerName === 'load_workflow')?.description).toContain(
+      'builtin:files',
+    );
     expect(plan.workflowInstructions).toEqual([
       {
         key: 'workflow:builtin:openui',
         text: expect.stringContaining('### Components'),
       },
+      { key: 'workflow:builtin:files', text: expect.stringContaining('query_data') },
     ]);
 
-    harness.loadWorkflowLoads.mockResolvedValueOnce(['builtin:openui']);
+    harness.loadWorkflowLoads.mockResolvedValueOnce(['builtin:openui', 'builtin:files']);
     const delegated = await prepareTurn(
       harness.dependencies,
       textInput(),
