@@ -41,6 +41,7 @@ import { createFileRangeTools } from './fileRangeTools';
 import { createFilePartHandler } from './fileWriteParts';
 import { createHttpRequestTool } from './httpRequestTool';
 import { createMcpManagementTools } from './mcpManagementTools';
+import { createMediaTools } from './mediaTools';
 import { createMiniAppPackTool } from './miniAppPackTool';
 import { createMiniAppReadTool } from './miniAppReadTool';
 import { officeFiles } from './officeFiles';
@@ -183,6 +184,11 @@ export const BUILT_IN_TOOL_FAMILIES: readonly BuiltInToolFamilyFactory[] = [
     id: 'pdfTools',
     capabilities: ['process_pdf', 'read_pdf_page'],
     create: (ctx) => createPdfTools(ctx.fileAccess),
+  },
+  {
+    id: 'mediaTools',
+    capabilities: ['process_image', 'process_media'],
+    create: (ctx) => createMediaTools(ctx.fileAccess),
   },
   {
     id: 'writeFile',

@@ -34,6 +34,10 @@ import { assertPortableToolSchema } from '../runtimeToolSchema';
 
 // Catalog scenarios supply their own permission reader. Native authorization is
 // covered at the DevicePermissions boundary, outside this catalog test.
+jest.mock('@/backend/services/file/mediaOperations', () => ({
+  canRenderMedia: true,
+  canDecodeMedia: () => true,
+}));
 jest.mock('@/backend/services/file/pdfOperations', () => ({ canProcessPdf: true }));
 
 jest.mock('@/backend/services/permissions', () => ({
@@ -177,6 +181,8 @@ describe('createSystemCapabilitySource', () => {
       'restore_version',
       'process_pdf',
       'read_pdf_page',
+      'process_image',
+      'process_media',
       'write_file',
       'mini_app_pack',
       'mini_app_read',
@@ -575,6 +581,8 @@ describe('createSystemCapabilitySource', () => {
       'restore_version',
       'process_pdf',
       'read_pdf_page',
+      'process_image',
+      'process_media',
       'write_file',
       'mini_app_pack',
       'mini_app_read',
