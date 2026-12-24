@@ -41,7 +41,7 @@ export function createDataTools(access: FileAccess) {
               const { workbookRows } = await import('@/backend/services/file/workbookRows');
               Object.assign(info, workbookRows(bytes, input.sheet, query.add));
             }
-          } else await readTable(source, input.format, signal, query.add);
+          } else await readTable(source, input.format, signal, query);
           signal.throwIfAborted();
           return { value: { status: 'read', ...info, ...query.finish() }, artifacts: [] };
         }),
