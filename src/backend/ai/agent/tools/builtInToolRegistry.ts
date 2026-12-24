@@ -46,6 +46,7 @@ import { createMiniAppReadTool } from './miniAppReadTool';
 import { officeFiles } from './officeFiles';
 import { createOfficeTools } from './officeTools';
 import { createGenerateImageTool } from './painting';
+import { createPdfTools } from './pdfTools';
 import { type createReadFileContentReader, createReadFileTool } from './readFileTool';
 import { createRunJsTool } from './runJsTool';
 import { createSkillInventoryTool } from './skill/skillInventoryTool';
@@ -177,6 +178,11 @@ export const BUILT_IN_TOOL_FAMILIES: readonly BuiltInToolFamilyFactory[] = [
       'restore_version',
     ],
     create: (ctx) => createVersionTools(ctx.fileAccess),
+  },
+  {
+    id: 'pdfTools',
+    capabilities: ['process_pdf', 'read_pdf_page'],
+    create: (ctx) => createPdfTools(ctx.fileAccess),
   },
   {
     id: 'writeFile',
