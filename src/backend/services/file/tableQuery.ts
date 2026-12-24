@@ -1,8 +1,6 @@
 import * as z from 'zod';
 
-import type { ZipSource } from '@/backend/utils/zipReader';
-
-import { FileOperationError, visitLines } from './fileRanges';
+import { FileOperationError, type TextSource, visitLines } from './fileRanges';
 import { decodeManagedUtf8 } from './utf8Text';
 
 const column = z.string().min(1).max(128);
@@ -159,25 +157,40 @@ export function tableQuery(options: Query) {
       fail('Result too large. Lower limit or select fewer columns.');
     return result;
   }
-  return { add, finish };
+  // Aggregate queries consume rows synchronously. Sorted raw results can retain them.
+  const projection = aggregate ? [group_by, column, where?.column] : undefined;
+  return { add, finish, emit: rowReader(add, projection) };
 }
 
 function columnName(name: string) {
   if (!name.trim() || name.length > 128) fail('Expected named columns of at most 128 characters.');
   return name;
 }
-export function rowReader(add: (row: DataRow) => void) {
-  let header: string[] | undefined;
+export function rowReader(
+  add: (row: DataRow) => void,
+  projection?: readonly (string | undefined)[],
+) {
+  const scratch: DataRow | undefined = projection ? Object.create(null) : undefined;
+  let header: (string | undefined)[] | undefined;
   return (cells: Cell[]) => {
     if (cells.length > 256) fail('More than 256 columns.');
     if (!header) {
-      header = cells.map((cell) => columnName(String(cell ?? '')));
-      if (new Set(header).size !== header.length) fail('Duplicate header.');
+      const names = cells.map((cell) => columnName(String(cell ?? '')));
+      if (new Set(names).size !== names.length) fail('Duplicate header.');
+      header = names;
+      if (scratch && projection) {
+        // Keep the full schema in the result, including columns outside the aggregate.
+        for (const name of names) scratch[name] = null;
+        header = names.map((name) => (projection.includes(name) ? name : undefined));
+      }
       return;
     }
     if (header.length !== cells.length) fail('Row length differs from header.');
-    const row: DataRow = Object.create(null);
-    for (let i = 0; i < header.length; i++) row[header[i]!] = cells[i]!;
+    const row: DataRow = scratch ?? Object.create(null);
+    for (let i = 0; i < header.length; i++) {
+      const name = header[i];
+      if (name) row[name] = cells[i]!;
+    }
     add(row);
   };
 }
@@ -191,10 +204,10 @@ export function checkedRow(input: unknown): DataRow {
 }
 
 export async function readTable(
-  source: ZipSource,
+  source: TextSource,
   format: 'json' | 'jsonl' | 'csv' | 'tsv',
   signal: AbortSignal,
-  add: (row: DataRow) => void,
+  { add, emit }: ReturnType<typeof tableQuery>,
 ) {
   if (format === 'json') {
     if (source.size > 5 * 1024 * 1024) fail('JSON exceeds 5 MiB. Use JSONL for larger datasets.');
@@ -206,7 +219,6 @@ export async function readTable(
     return;
   }
   const separator = format === 'csv' ? ',' : '\t';
-  const emit = rowReader(add);
   let fields: string[] = [];
   let value = '';
   let quoted = false;
@@ -227,7 +239,8 @@ export async function readTable(
     let start = 0;
     for (let i = 0; i <= line.length; i++) {
       if (quoted) {
-        if (line[i] !== '"') continue;
+        i = line.indexOf('"', i);
+        if (i === -1) break;
         value += line.slice(start, i);
         if (line[i + 1] === '"') {
           value += '"';

@@ -22,12 +22,7 @@ test('rates count the denominator before ranking and respect quoted multiline CS
     descending: true,
     limit: 1,
   });
-  await readTable(
-    text('sku,refund\r\n"a,\n""b""",yes\r\nx,no\r\nx,yes\r\n'),
-    'csv',
-    signal,
-    query.add,
-  );
+  await readTable(text('sku,refund\r\n"a,\n""b""",yes\r\nx,no\r\nx,yes\r\n'), 'csv', signal, query);
   expect(query.finish()).toMatchObject({
     scanned: 3,
     matched: 3,
@@ -46,14 +41,14 @@ test.each([
     aggregate: 'sum',
     column: 'id',
   });
-  await readTable(text(value), format, signal, query.add);
+  await readTable(text(value), format, signal, query);
   expect(query.finish()).toMatchObject({ scanned: 2, matched: 1, rows: [{ value: 2 }] });
 });
 
 test.each(['a,a\n1,2', 'name\n"foo', 'x,y\n1', 'id\n"a"x', 'id\n23"x"'])(
   'rejects ambiguous CSV %s',
   async (value) => {
-    await expect(readTable(text(value), 'csv', signal, tableQuery({}).add)).rejects.toThrow();
+    await expect(readTable(text(value), 'csv', signal, tableQuery({}))).rejects.toThrow();
   },
 );
 
@@ -73,4 +68,64 @@ test('reads the selected sheet and refuses invalid numeric values', () => {
   workbookRows(new Uint8Array(bytes), 'orders', query.add);
   expect(query.finish().rows).toEqual([{ id: 'y', amount: 2 }]);
   expect(() => tableQuery({ aggregate: 'sum', column: 'x' }).add({ x: 'N/A' })).toThrow('numeric');
+});
+
+test('filters and groups across blocks without losing the full header or quoted records', async () => {
+  const query = tableQuery({
+    where: { column: 'region', op: 'eq', value: '上海' },
+    group_by: 'sku',
+    aggregate: 'sum',
+    column: 'amount',
+    order_by: 'group',
+  });
+  await readTable(
+    text(
+      '\ufeffsku,amount,region,notes\r\n' +
+        'b,5,上海,"' +
+        '字'.repeat(50000) +
+        '\r\nalso ""quoted"""\r\n' +
+        'a,3,北京,ignored\r\n\r\nb,2,上海,"x,y"\r\na,1,上海,last',
+    ),
+    'csv',
+    signal,
+    query,
+  );
+  expect(query.finish()).toEqual({
+    columns: ['sku', 'amount', 'region', 'notes'],
+    scanned: 4,
+    matched: 3,
+    total: 2,
+    rows: [
+      { group: 'a', count: 1, value: 1 },
+      { group: 'b', count: 2, value: 7 },
+    ],
+  });
+});
+
+test('raw rankings keep independent row values even after later rows are processed', async () => {
+  const query = tableQuery({ order_by: 'amount', limit: 2 });
+  await readTable(text('sku,amount\nb,3\na,1\nc,4\nd,2'), 'csv', signal, query);
+  expect(query.finish().rows).toEqual([
+    { sku: 'a', amount: '1' },
+    { sku: 'd', amount: '2' },
+  ]);
+});
+
+test('count without selected columns still checks the header and every field', async () => {
+  const query = tableQuery({ aggregate: 'count' });
+  await readTable(text('id,notes\n1,x\n2,y'), 'csv', signal, query);
+  expect(query.finish()).toMatchObject({
+    columns: ['id', 'notes'],
+    rows: [{ count: 2, value: 2 }],
+  });
+  for (const bad of [
+    'id,notes\n1,x\n2',
+    'id,notes\n1,x\n2,y,z',
+    'id,notes\n1,x\n2,"bad',
+    'id,id\n1,x',
+  ]) {
+    await expect(
+      readTable(text(bad), 'csv', signal, tableQuery({ aggregate: 'count' })),
+    ).rejects.toThrow();
+  }
 });
