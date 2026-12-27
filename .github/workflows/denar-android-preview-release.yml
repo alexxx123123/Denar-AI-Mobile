@@ -1,0 +1,78 @@
+name: Publish verified Denar Android 0.1.0 preview
+on:
+  push:
+    branches: [denar-dev]
+    paths: [".github/workflows/denar-android-preview-release.yml"]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: denar-android-0.1.0-preview-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'alexxx123123/Denar-AI-Mobile' && github.ref == 'refs/heads/denar-dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: denar-android-0.1.0-preview
+      BUILD_SHA: 7673a5a122b540d9a294e0f9e49e963e34bbf5ef
+      RUN_ID: "52152525991"
+      ARTIFACT_ID: "17993166488"
+      ZIP_SHA: 4f253bf19de17e300dace0edbf960ab37bfaabbf133a4ea03a15a577a8c96f36
+      APK_NAME: Denar-AI-Android-preview.apk
+    steps:
+      - name: Verify original successful build and download its exact artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" | jq -e --arg sha "$BUILD_SHA" '.conclusion == "success" and .head_sha == $sha and .head_branch == "denar-dev"' > /dev/null
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID" | jq -e --arg sha "$ZIP_SHA" --arg run "$RUN_ID" '.name == "Denar-AI-Android-preview" and (.expired == false) and .digest == ("sha256:" + $sha) and (.workflow_run.id|tostring) == $run' > /dev/null
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID/zip" > preview.zip
+          printf '%s  preview.zip\n' "$ZIP_SHA" | sha256sum -c -
+          mkdir -p release-files
+          python3 - <<'PY'
+          import pathlib, zipfile
+          expected = {'Denar-AI-Android-preview.apk', 'SHA256SUMS.txt', 'SIGNING-CERTIFICATE.txt', 'LICENSE'}
+          with zipfile.ZipFile('preview.zip') as z:
+              if set(z.namelist()) != expected or len(z.namelist()) != len(expected):
+                  raise ValueError('Unexpected artifact contents')
+              for name in expected:
+                  info = z.getinfo(name)
+                  if info.file_size > 16 * 1024 * 1024:
+                      raise ValueError('Unexpected artifact size')
+                  pathlib.Path('release-files', name).write_bytes(z.read(info))
+          PY
+          cd release-files
+          read -r APK_SHA APK_PATH < SHA256SUMS.txt
+          [[ "$APK_SHA" =~ ^[0-9a-f]{64}$ && "$APK_PATH" == "preview/$APK_NAME" ]]
+          printf '%s  %s\n' "$APK_SHA" "$APK_NAME" | sha256sum -c -
+          printf '%s  %s\n' "$APK_SHA" "$APK_NAME" > SHA256SUMS.txt
+          grep -iF 'certificate SHA-1 digest: e4373af9046f414695bc4edd1021ba9e49686ffd' SIGNING-CERTIFICATE.txt
+          grep -iF 'certificate SHA-256 digest: 6011c711a587cd0d188e133c064d4a0bae32417e0db87bf8a1a9e91a6b750fa9' SIGNING-CERTIFICATE.txt
+          echo "APK_SHA=$APK_SHA" >> "$GITHUB_ENV"
+      - name: Publish the existing APK as a prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --json tagName > /dev/null 2>&1; then
+            echo "Release already exists; verify rather than replace assets."
+          else
+            cat > release-notes.md <<'EOF'
+          First Denar AI Android read-only sync preview. Connect the same Google account and enter the existing desktop sync passphrase to view encrypted chats and project folders. This preview does not send AI messages or write cloud conversations.
+
+          The APK is the original tested artifact from [build 52152525991](https://github.com/alexxx123123/Denar-AI-Mobile/actions/runs/52152525991), unchanged. Its temporary debug certificate is registered for initial testing; future previews need stable signing for seamless upgrades. Not a production release. Source is available at the tagged commit, under the root AGPL-3.0 licence.
+
+          Install the APK directly on Android. The checksum and signing certificate are included for verification.
+          EOF
+            gh release create "$TAG" release-files/* --target "$BUILD_SHA" --title "Denar AI Android 0.1.0 Preview" --notes-file release-notes.md --prerelease --latest=false
+          fi
+          gh release view "$TAG" --json url,isDraft,isPrerelease,assets | jq -e '.isDraft == false and .isPrerelease == true and ([.assets[].name] | sort) == (["Denar-AI-Android-preview.apk","LICENSE","SHA256SUMS.txt","SIGNING-CERTIFICATE.txt"] | sort)' > /dev/null
+          mkdir -p verified
+          gh release download "$TAG" --pattern "$APK_NAME" --dir verified
+          printf '%s  verified/%s\n' "$APK_SHA" "$APK_NAME" | sha256sum -c -
+          gh release view "$TAG" --json url,assets
+          echo "Original APK published and SHA256 verified after download." >> "$GITHUB_STEP_SUMMARY"
