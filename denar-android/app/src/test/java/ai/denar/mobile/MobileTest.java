@@ -62,7 +62,7 @@ public class MobileTest {
         assertEquals(1,chats.length());assertEquals(1,metas.length());
         assertEquals(1,Catalog.read(key,chats,metas).recent(false,null).size());
         assertEquals(chat.body,outbox.localBody(chat.name,key));
-        for(File file:folder.listFiles())assertFalse(Files.readString(file.toPath()).contains("Mobile / café"));
+        for(File file:folder.listFiles())assertFalse(new String(Files.readAllBytes(file.toPath()),StandardCharsets.UTF_8).contains("Mobile / café"));
         assertThrows(Exception.class,()->outbox.list(new byte[32]));
     }
 }
