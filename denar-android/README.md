@@ -1,35 +1,46 @@
-# Denar AI Android sync preview
+# Denar AI Android testing preview
 
-Independent Android preview in the Denar AI Mobile fork. The current Expo
-application stays untouched. Source is distributed under the root AGPL-3.0
-licence; preserve the upstream notices. Build inside this folder with
-Gradle 8.11.1, JDK 17 and Android SDK 35: `gradle :app:testDebugUnitTest :app:assembleDebug`.
-The personal repository's Denar Android preview workflow also builds the APK and
-publishes its SHA-256 and signing certificate.
+Independent Android app; the existing Expo project is untouched. The root
+AGPL-3.0 licence and upstream notices apply. Build in this folder with Gradle
+8.11.1, JDK 17 and Android SDK 35: `gradle :app:testDebugUnitTest :app:assembleDebug`.
+The personal repository's workflow tests, packages and verifies the APK.
 
-## Google setup for the first device test
+## 0.2.0 preview
+- Search and open encrypted conversations, view older versions, create chats and
+  projects, and sync immutable versions to the same Drive appDataFolder as Desktop.
+- Default read-only until the user enables uploads. Offline encrypted drafts and
+  responses queue for retry; verified versions are never overwritten or deleted.
+- Text chat, direct HTTPS OpenAI-compatible Responses or Chat Completions API,
+  explicit provider/model/reasoning selection, bounded recent context and actual
+  reported usage when available. No automatic paid retries or provider switching.
+- Optional device-protected unlock; Android Keystore-encrypted provider settings.
+  Recover a single APIKO key only from a matching authenticated Desktop vault;
+  arbitrary providers or ambiguous keys require manual configuration.
+- No plaintext chat or API keys synced. Cached opened chats and local queued
+  records can be read offline. Unopened cloud chats need connectivity.
+- Attachments, streaming, rich widgets, automatic model routing, push alerts,
+  full memory sync and project rename/move/delete are not implemented. Real-device
+  login, live API and round-trip sync validation are required before daily use.
 
-In the **existing Denar AI Google Cloud project**, register an Android OAuth
-client with package `ai.denar.mobile` and the SHA-1 from the workflow's
-SIGNING-CERTIFICATE.txt. The desktop client and Android client must be in
-the same Google Cloud project; don't copy desktop OAuth secrets to Android.
-Open the app, connect the same Google account, and enter the existing encrypted
-sync passphrase. This preview uses the Drive appDataFolder only, not Firestore
-for content, and does not write to Drive.
+## Permanent signing (one-time)
+Run the reviewed `ci/setup-signing.ps1` on your own Windows PC, not a public
+runner. It creates or reuses a local PKCS#12 signing key, with a random password.
+It will use GitHub CLI only if signed into the personal account; otherwise it
+guides manual creation of the three encrypted Actions secrets. Back up both the
+PFX and password securely. Never put them in source code, chat or Actions variables.
+The three secrets are DENAR_ANDROID_KEYSTORE_BASE64, DENAR_ANDROID_STORE_PASSWORD,
+DENAR_ANDROID_SIGNING_SHA1. The build detects the alias and checks the fingerprint.
 
-The preview reads v2 text records and v1 encrypted project/activity metadata.
-It checks HMAC identities, AES-GCM tags, and the Drive body size and digest.
-Downloaded ciphertext is cached in account-specific private no-backup storage;
-tokens and the passphrase are not persisted. Only chats previously opened
-online are available offline. Project names and memberships are read-only.
-Older versions can be inspected separately. This preview does not yet send
-messages, upload new chats, sync API keys, or support attachments.
+Register a new Android OAuth client in the existing **denar-ai** Google Cloud
+project using package `ai.denar.mobile` and the script's public SHA-1 fingerprint.
+Do not copy Desktop OAuth secrets to Android. Sign in with the same Google account
+and existing encrypted sync passphrase; optional device protection remembers the
+derived key, not the passphrase. Keep the previous OAuth client until migration
+is complete. The original debug-signed preview requires a one-time uninstall before
+installing the permanently signed APK; its cloud records remain safe.
 
-An unsigned CI environment creates a temporary debug signing certificate,
-which changes between clean runners. For stable installation updates and
-Google OAuth, configure a user-owned signing keystore through CI secrets
-DENAR_ANDROID_KEYSTORE_BASE64, DENAR_ANDROID_STORE_PASSWORD,
-DENAR_ANDROID_KEY_ALIAS and DENAR_ANDROID_KEY_PASSWORD. Keep these outside the
-repository and retain a secure backup. This preview is not production-signed.
+Without secrets CI produces a test-only APK and will not publish it. With all
+three secrets, the verified release pipeline publishes an immutable signed APK
+and checksum. Never rotate the signing key casually.
 
-The desktop-derived protocol fixture contains synthetic test data only.
+The desktop-derived protocol fixtures contain only synthetic test data.

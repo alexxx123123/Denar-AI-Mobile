@@ -14,9 +14,10 @@ final class Catalog {
     static final class Entry {
         final JSONObject file;
         final String name, title, project;
-        final long time;
-        Entry(JSONObject file, String name, String title, String project, long time) {
-            this.file = file; this.name = name; this.title = title; this.project = project; this.time = time;
+        final long time, created;
+        final boolean approximate;
+        Entry(JSONObject file, String name, String title, String project, long time, long created, boolean approximate) {
+            this.file = file; this.name = name; this.title = title; this.project = project; this.time = time; this.created=created; this.approximate=approximate;
         }
     }
     final List<Entry> chats = new ArrayList<>();
@@ -47,7 +48,7 @@ final class Catalog {
             JSONObject detail = details.get(name);
             long activity = detail == null ? Wire.cloudTime(file) : detail.getLong("lastActivityAt");
             String project = detail == null || detail.isNull("projectId") ? null : detail.getString("projectId");
-            result.chats.add(new Entry(file, name, title, project, activity));
+            result.chats.add(new Entry(file, name, title, project, activity, detail == null ? activity : detail.getLong("createdAt"), detail == null));
         }
         result.chats.sort(Comparator.comparingLong((Entry entry) -> entry.time).reversed().thenComparing(e -> e.name));
         return result;

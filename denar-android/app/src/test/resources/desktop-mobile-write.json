@@ -1,0 +1,33 @@
+{
+  "key": "041c5314079cdc603230ae57421c935f22ebe21f2e6524bf1cca08afc30f2a24",
+  "chat": {
+    "origin": "11111111-1111-4111-8111-111111111111",
+    "title": "Mobile / café 😄",
+    "messages": [
+      {
+        "role": "user",
+        "text": "slash / line\n quote \" and Македонски 😄"
+      },
+      {
+        "role": "assistant",
+        "text": "Completed"
+      }
+    ]
+  },
+  "chatName": "denar-autochat-v2-3eac6a4c5d4d27591c312f4a8bf0c1cbfe37a90753775922c76d56cfb8bb33ac-24c7f6c52f946f03fa0968ff2f97d59b21f64d2f9bc17a1d3db166be5e45a1d8.json",
+  "meta": {
+    "kind": "topic",
+    "origin": "11111111-1111-4111-8111-111111111111",
+    "version": "denar-autochat-v2-3eac6a4c5d4d27591c312f4a8bf0c1cbfe37a90753775922c76d56cfb8bb33ac-24c7f6c52f946f03fa0968ff2f97d59b21f64d2f9bc17a1d3db166be5e45a1d8.json",
+    "createdAt": 1000,
+    "lastActivityAt": 3000,
+    "projectId": null
+  },
+  "metaName": "denar-sync-meta-v1-93f94c6209e7205b5adf157043c5406088ae8b62ead96bfc94349119a936ea96.json",
+  "binding": "87dd68400bf30f5ac5d70a6156d16643dcd187e6683afb043e83a99ad5597712",
+  "vault": {
+    "name": "denar-api-vault-v1-26655dfa9ee7708fcabc17de21d8d9d1cbf48b1d42f448e03580251687c8ff06.json",
+    "body": "{\"nonce\":\"fff93d77b12521a83f428158\",\"tag\":\"e2e8822a2e2b6de87d14f70b4e5d2fe5\",\"ciphertext\":\"zXaCIdOO71Y4077d6l0fnPjXY5/FLOOBUkhovvTrYRBBWH0Wxm8mTfqFa9h8QrgziExXzvEhUW69+T5urQtUWoOeyp+xxv79jn/h12aHc/qsQ4mvqv8e4RmLhjQM0aKDk2gFEhF4vTmrX4mQEejoOy7O0n482m9c1n4qQJbs3IV3EgUz0+ieqIP3GbmQ9QWcshhI//bY+f0IpvM+YMNqA+kW9+lRsNJjmuIUBtuhob14KbeBiTI8Sw==\"}",
+    "description": "Denar encrypted API key backup"
+  }
+}

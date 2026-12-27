@@ -3,7 +3,7 @@
     <application android:label="Denar AI" android:theme="@style/DenarTheme"
         android:allowBackup="false" android:usesCleartextTraffic="false"
         android:icon="@drawable/denar_icon">
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

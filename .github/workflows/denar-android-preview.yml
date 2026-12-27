@@ -1,4 +1,4 @@
-name: Denar Android sync preview
+name: Denar Android preview build
 on:
   push:
     branches: [denar-dev]
@@ -8,10 +8,13 @@ permissions:
   contents: read
 concurrency:
   group: denar-android-preview-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   android:
     runs-on: ubuntu-latest
+    outputs:
+      permanent: ${{ steps.sign.outputs.permanent }}
+      version: ${{ steps.package.outputs.version }}
     defaults:
       run:
         working-directory: denar-android
@@ -28,37 +31,64 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0"
-      - name: Configure optional stable signing
+      - name: Configure permanent signing when provisioned
+        id: sign
         env:
           KEYSTORE: ${{ secrets.DENAR_ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.DENAR_ANDROID_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.DENAR_ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.DENAR_ANDROID_KEY_PASSWORD }}
+          EXPECTED_SHA1: ${{ secrets.DENAR_ANDROID_SIGNING_SHA1 }}
         run: |
-          if [ -z "$KEYSTORE" ]; then
-            echo "Using ephemeral debug signing. Register fingerprint only for initial testing." >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          if [ -z "$KEYSTORE" ] && [ -z "$STORE_PASSWORD" ] && [ -z "$EXPECTED_SHA1" ]; then
+            echo "permanent=false" >> "$GITHUB_OUTPUT"
+            echo "Test-only debug artifact. Permanent signing secrets required for release." >> "$GITHUB_STEP_SUMMARY"
           else
+            test -n "$KEYSTORE" && test -n "$STORE_PASSWORD" && test -n "$EXPECTED_SHA1"
+            [[ "$STORE_PASSWORD" =~ ^[A-Za-z0-9_-]{16,128}$ ]]
             umask 077
-            printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/denar-android.jks"
-            echo "::add-mask::$STORE_PASSWORD"
-            echo "::add-mask::$KEY_PASSWORD"
+            printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/denar-android.p12"
+            java ci/SigningIdentity.java "$RUNNER_TEMP/denar-android.p12" >> "$GITHUB_ENV"
             {
-              echo "DENAR_ANDROID_KEYSTORE=$RUNNER_TEMP/denar-android.jks"
+              echo "DENAR_ANDROID_KEYSTORE=$RUNNER_TEMP/denar-android.p12"
               echo "DENAR_ANDROID_STORE_PASSWORD=$STORE_PASSWORD"
-              echo "DENAR_ANDROID_KEY_ALIAS=$KEY_ALIAS"
-              echo "DENAR_ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
+              echo "DENAR_ANDROID_KEY_PASSWORD=$STORE_PASSWORD"
             } >> "$GITHUB_ENV"
+            echo "permanent=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Test and assemble
-        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
-      - name: APK checksum and OAuth certificate
+        env:
+          PERMANENT: ${{ steps.sign.outputs.permanent }}
         run: |
+          set -euo pipefail
+          gradle --no-daemon :app:testDebugUnitTest
+          if [ "$PERMANENT" = true ]; then
+            gradle --no-daemon :app:assembleRelease
+          else
+            gradle --no-daemon :app:assembleDebug
+          fi
+      - name: APK checksum and signing certificate
+        id: package
+        env:
+          PERMANENT: ${{ steps.sign.outputs.permanent }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n "s/^[[:space:]]*versionName '\([^']*\)'/\1/p" app/build.gradle)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-preview$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           mkdir -p preview
-          cp app/build/outputs/apk/debug/app-debug.apk preview/Denar-AI-Android-preview.apk
+          if [ "$PERMANENT" = true ]; then
+            cp app/build/outputs/apk/release/app-release.apk preview/Denar-AI-Android.apk
+          else
+            cp app/build/outputs/apk/debug/app-debug.apk preview/Denar-AI-Android.apk
+          fi
           cp ../LICENSE preview/LICENSE
-          sha256sum preview/Denar-AI-Android-preview.apk > preview/SHA256SUMS.txt
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs preview/Denar-AI-Android-preview.apk | tee preview/SIGNING-CERTIFICATE.txt
-          cat preview/SIGNING-CERTIFICATE.txt >> "$GITHUB_STEP_SUMMARY"
+          cd preview
+          sha256sum Denar-AI-Android.apk > SHA256SUMS.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Denar-AI-Android.apk | tee SIGNING-CERTIFICATE.txt
+          if [ "$PERMANENT" = true ]; then
+            grep -F "certificate SHA-1 digest: $DENAR_ANDROID_SIGNING_SHA1" SIGNING-CERTIFICATE.txt
+          fi
+          cat SIGNING-CERTIFICATE.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: Denar-AI-Android-preview
@@ -66,4 +96,33 @@ jobs:
           if-no-files-found: error
       - name: Remove signing material
         if: always()
-        run: rm -f "$RUNNER_TEMP/denar-android.jks"
+        run: rm -f "$RUNNER_TEMP/denar-android.p12"
+  release:
+    needs: android
+    if: needs.android.outputs.permanent == 'true' && github.repository == 'alexxx123123/Denar-AI-Mobile' && github.ref == 'refs/heads/denar-dev'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.android.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Denar-AI-Android-preview
+          path: release-files
+      - name: Publish immutable signed prerelease
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-preview$ ]]
+          tag="denar-android-$VERSION"
+          (cd release-files && sha256sum -c SHA256SUMS.txt)
+          if gh release view "$tag" --json tagName >/dev/null 2>&1; then
+            echo "Release exists. Refuse to overwrite its binary; verify it is identical."
+          else
+            gh release create "$tag" release-files/* --target "$GITHUB_SHA" --title "Denar AI Android $VERSION" --prerelease --latest=false --notes "Signed Android testing preview. Text chat, encrypted conversations and project creation, provider setup, and explicit APIKO key recovery. Existing encrypted chats are preserved; Google login and API requests require real-device validation. Attachments and rich tools are not yet supported."
+          fi
+          gh release download "$tag" --pattern Denar-AI-Android.apk --dir verified
+          cmp verified/Denar-AI-Android.apk release-files/Denar-AI-Android.apk
+          gh release view "$tag" --json url,assets

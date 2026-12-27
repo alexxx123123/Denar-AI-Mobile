@@ -6,8 +6,8 @@ android {
         applicationId 'ai.denar.mobile'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '0.1.0-preview'
+        versionCode 2
+        versionName '0.2.0-preview'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -17,6 +17,7 @@ android {
         if (System.getenv('DENAR_ANDROID_KEYSTORE')) {
             preview {
                 storeFile file(System.getenv('DENAR_ANDROID_KEYSTORE'))
+                storeType System.getenv('DENAR_ANDROID_STORE_TYPE') ?: 'PKCS12'
                 storePassword System.getenv('DENAR_ANDROID_STORE_PASSWORD')
                 keyAlias System.getenv('DENAR_ANDROID_KEY_ALIAS')
                 keyPassword System.getenv('DENAR_ANDROID_KEY_PASSWORD')
@@ -24,7 +25,8 @@ android {
         }
     }
     buildTypes {
-        debug {
+        release {
+            minifyEnabled false
             if (System.getenv('DENAR_ANDROID_KEYSTORE')) signingConfig signingConfigs.preview
         }
     }
