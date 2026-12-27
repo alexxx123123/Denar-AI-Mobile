@@ -1,0 +1,46 @@
+{
+  "email": "test@example.com",
+  "passphrase": "a long test passphrase",
+  "key": "041c5314079cdc603230ae57421c935f22ebe21f2e6524bf1cca08afc30f2a24",
+  "payload": {
+    "origin": "11111111-1111-4111-8111-111111111111",
+    "title": "Desk / 📱",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Hello / café Македонски"
+      },
+      {
+        "role": "assistant",
+        "text": "Line 1\nLine 2"
+      }
+    ]
+  },
+  "chat": {
+    "id": "fixture",
+    "name": "denar-autochat-v2-3eac6a4c5d4d27591c312f4a8bf0c1cbfe37a90753775922c76d56cfb8bb33ac-1d32500783a78f5ab6297614ded3e83b785f95c0bc95f66f4b3339fa0d8b0ea2.json",
+    "description": "{\"nonce\":\"020202020202020202020202\",\"tag\":\"acc0b47e2fb17aa2eb79365f29ec8e32\",\"ciphertext\":\"x5pKyvFSvFIMbhg=\"}",
+    "createdTime": "2026-12-27T00:00:00.000Z",
+    "size": "345",
+    "md5Checksum": "f8d243d882771493ef1fce605388e65c"
+  },
+  "body": "{\"nonce\":\"010101010101010101010101\",\"tag\":\"350785dec46273dc1a67cc3a1adb6848\",\"ciphertext\":\"T8Q9og+f0qXnML/swJUlqnqhaNRr3k8J6BBhvXuqOsRPdB72rPTnVTMY+jeXq0o4mWD/wUWDQcZKgBNK2cBw8z4x3KDGJnYCaYCrk9e1+jRo2Jm0cWiNnM466E7NTjVhANfmMi/Hj6su52D2DZCTD5cOHrP3R2sMVkkuHDmN4eukhsoxcvpjx0nVaP03JHZ4l+f9VQ9QKbAidLwFKfuGVqe6ksbfr2+PiMgMoqIOP5H+JmbOrYdM76bDZgkt\"}",
+  "metadata": [
+    {
+      "id": "fixture",
+      "name": "denar-sync-meta-v1-cc316c26245ec4c276d9c39920624b6830150b075148a885a863a2340b24fbad.json",
+      "description": "{\"nonce\":\"030303030303030303030303\",\"tag\":\"6dc32b786c6f5cf37b095dc14ea2f594\",\"ciphertext\":\"trIhhWgP/uPFAy82JwMnXd+jI9jKiUEhFGuwH8Rjz4aHIa/ttia5N9CJWoysDjtZE/lEYPosyJBugpmotiWbOkahSfoA4EvH0C/CqHuFQJOM8Wf1+mwm\"}",
+      "createdTime": "2026-12-27T00:00:00.000Z",
+      "size": "209",
+      "md5Checksum": "dc620753aaaf8bc3b832011fb2621b7d"
+    },
+    {
+      "id": "fixture",
+      "name": "denar-sync-meta-v1-fc19fc4749c77c368343c0d658b94dced3ebf8534f0b67ae65ba77bb8f4afb1b.json",
+      "description": "{\"nonce\":\"040404040404040404040404\",\"tag\":\"d4eb67ba671e5439c8183fadf56b1b25\",\"ciphertext\":\"lwBtaC5jrEBXHst1m+5Ij4lLfsg1f3zGhehsgP2lsJMtAOOdE8IivnDHYZtBppCAdCJbouEq1jl39asNBeLNOYzxcgTG0ueypz7w+xNgv2habWw5YUH7kea1h2xkdbFQ/PpB+sU+DHZGBZlcbQxRzhE0uSf/IcvxzyD89tqh1TyxQ6StO2mqhNgD6xFH55xEgn8mS/IoOQU0SVfNVOgbTexTWqZKzOqCUntBSfk2GqgRIBPDJvQTXg3/nFf2jRPeINx6XcZwe7CreXxrRGblVlCGySHHoMshxJjv+XAaW2WMl6GmGTUaJlEOJ505PBigM6FpGmtkvYu6p+IlLJ+l/XEcGg0Av5Dto3HEUpKu8sKiuknu0S0Nado+Q5eKSPs4B6Irmo7UhnhvZNiUZy9PFUHU7t7bf1YbrgmCO8a8fQ==\"}",
+      "createdTime": "2026-12-27T00:00:00.000Z",
+      "size": "521",
+      "md5Checksum": "fdcddc33c58de22981a6f1c01942d63f"
+    }
+  ]
+}

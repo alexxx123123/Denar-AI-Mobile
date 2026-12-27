@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'ai.denar.mobile'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'ai.denar.mobile'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0-preview'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        if (System.getenv('DENAR_ANDROID_KEYSTORE')) {
+            preview {
+                storeFile file(System.getenv('DENAR_ANDROID_KEYSTORE'))
+                storePassword System.getenv('DENAR_ANDROID_STORE_PASSWORD')
+                keyAlias System.getenv('DENAR_ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('DENAR_ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            if (System.getenv('DENAR_ANDROID_KEYSTORE')) signingConfig signingConfigs.preview
+        }
+    }
+}
+dependencies {
+    implementation 'com.google.android.gms:play-services-auth:22.0.0'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

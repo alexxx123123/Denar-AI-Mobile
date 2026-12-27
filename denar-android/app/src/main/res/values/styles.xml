@@ -1,0 +1,11 @@
+<resources>
+    <style name="DenarTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">#101819</item>
+        <item name="android:colorAccent">#51D4C4</item>
+        <item name="android:statusBarColor">#101819</item>
+        <item name="android:navigationBarColor">#101819</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

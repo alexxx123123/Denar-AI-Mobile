@@ -1,0 +1,67 @@
+name: Denar Android sync preview
+on:
+  push:
+    branches: [denar-dev]
+    paths: ["denar-android/**", ".github/workflows/denar-android-preview.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: denar-android-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: denar-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Configure optional stable signing
+        env:
+          KEYSTORE: ${{ secrets.DENAR_ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.DENAR_ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.DENAR_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.DENAR_ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "Using ephemeral debug signing. Register fingerprint only for initial testing." >> "$GITHUB_STEP_SUMMARY"
+          else
+            umask 077
+            printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/denar-android.jks"
+            echo "::add-mask::$STORE_PASSWORD"
+            echo "::add-mask::$KEY_PASSWORD"
+            {
+              echo "DENAR_ANDROID_KEYSTORE=$RUNNER_TEMP/denar-android.jks"
+              echo "DENAR_ANDROID_STORE_PASSWORD=$STORE_PASSWORD"
+              echo "DENAR_ANDROID_KEY_ALIAS=$KEY_ALIAS"
+              echo "DENAR_ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+          fi
+      - name: Test and assemble
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: APK checksum and OAuth certificate
+        run: |
+          mkdir -p preview
+          cp app/build/outputs/apk/debug/app-debug.apk preview/Denar-AI-Android-preview.apk
+          cp ../LICENSE preview/LICENSE
+          sha256sum preview/Denar-AI-Android-preview.apk > preview/SHA256SUMS.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs preview/Denar-AI-Android-preview.apk | tee preview/SIGNING-CERTIFICATE.txt
+          cat preview/SIGNING-CERTIFICATE.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Denar-AI-Android-preview
+          path: denar-android/preview/
+          if-no-files-found: error
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/denar-android.jks"
