@@ -113,7 +113,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ]
       .filter((plugin) => {
         const name = Array.isArray(plugin) ? plugin[0] : plugin;
-        if (denar && [
+        if (denar && typeof name === 'string' && [
           './plugins/withCloudSigning',
           './scripts/withWechatPay.js',
           './scripts/withAlipayQueries.js',
