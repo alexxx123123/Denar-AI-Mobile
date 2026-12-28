@@ -42,3 +42,11 @@ test('retains dependency versions and patch is idempotent', () => {
     assert.ok(gradle.includes(dependency));
   }
 });
+
+test('resolves the conflicting Bouncy Castle module in favor of the existing sync provider', () => {
+  const gradle = addDependencies('android {}\n');
+  assert.match(gradle, /implementation 'org\.bouncycastle:bcprov-jdk18on:1\.80'/);
+  assert.match(gradle, /module\('org\.bouncycastle:bcprov-jdk15to18'\)\s*\{\s*replacedBy\('org\.bouncycastle:bcprov-jdk18on',/);
+  assert.doesNotMatch(gradle, /implementation ['"]org\.bouncycastle:bcprov-jdk15to18/);
+  assert.equal(addDependencies(gradle), gradle);
+});

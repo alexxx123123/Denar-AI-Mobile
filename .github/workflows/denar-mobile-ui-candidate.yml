@@ -66,11 +66,18 @@ jobs:
           test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
           test -x "$ANDROID_HOME/build-tools/37.0.0/aapt"
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/denar-dev' }}
       - name: Generate Android project
         run: pnpm exec expo prebuild --platform android --no-install --clean
+      - name: Check Android dependency graph and duplicate classes before compiling
+        working-directory: android
+        run: |
+          ./gradlew :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency org.bouncycastle:bcprov --no-daemon
+          ./gradlew :app:checkReleaseDuplicateClasses --no-daemon --build-cache
       - name: Build integrated Android application (internal only)
         working-directory: android
-        run: ./gradlew :app:assembleRelease --no-daemon
+        run: ./gradlew :app:assembleRelease --no-daemon --build-cache
       - name: Verify manifest and package, record APK hash
         shell: bash
         run: |

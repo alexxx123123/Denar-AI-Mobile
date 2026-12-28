@@ -4,6 +4,13 @@ const DEPENDENCIES = `
  dependencies {
      implementation 'com.google.android.gms:play-services-auth:22.0.0'
      implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+     // Both artifacts contain the same provider classes. Keep the newer provider
+     // already used by the signed Denar sync implementation, not both JARs.
+     modules {
+         module('org.bouncycastle:bcprov-jdk15to18') {
+             replacedBy('org.bouncycastle:bcprov-jdk18on', 'Denar sync uses the jdk18on provider')
+         }
+     }
  }
 `;
 
