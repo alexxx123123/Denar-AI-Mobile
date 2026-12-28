@@ -33,6 +33,13 @@ DENAR_ANDROID_SIGNING_SHA1. The build detects the alias and checks the fingerpri
 
 Register a new Android OAuth client in the existing **denar-ai** Google Cloud
 project using package `ai.denar.mobile` and the script's public SHA-1 fingerprint.
+The permanent Android OAuth registration is client
+`515966703124-j24200gv63dn7sqs3h5omqssr1ie9p0m.apps.googleusercontent.com`
+for `ai.denar.mobile` and public certificate SHA-1
+`A7:AF:6E:85:B8:5E:DB:00:EF:CC:85:36:C4:69:93:61:67:E3:3A:67`.
+Google Play Services selects the Android registration by package and signing
+certificate; no OAuth client secret or literal client ID is needed in the app.
+The release signing check pins this public certificate independently of the secrets.
 Do not copy Desktop OAuth secrets to Android. Sign in with the same Google account
 and existing encrypted sync passphrase; optional device protection remembers the
 derived key, not the passphrase. Keep the previous OAuth client until migration
