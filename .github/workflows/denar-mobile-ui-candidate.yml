@@ -51,9 +51,20 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-37 build-tools;37.0.0'
+          packages: 'platform-tools'
+      - name: Install exact Android 37 SDK and build tools
+        shell: bash
+        run: |
+          # API 37 may be available through a non-stable SDK channel.
+          # Preserve the framework's exact compile SDK and build-tools versions.
+          if ! sdkmanager --channel=3 "platforms;android-37" "build-tools;37.0.0"; then
+            sdkmanager --list --channel=3 | grep -E 'platforms;android-|build-tools;37' || true
+            exit 1
+          fi
+          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
+          test -x "$ANDROID_HOME/build-tools/37.0.0/aapt"
       - uses: gradle/actions/setup-gradle@v4
       - name: Generate Android project
         run: pnpm exec expo prebuild --platform android --no-install --clean
