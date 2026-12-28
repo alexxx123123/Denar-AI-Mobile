@@ -1,3 +1,4 @@
+import { isDenarIntegratedPreview } from '@/shared/utils/denarBuild';
 import { AnalyticsClient, type TokenUsageData } from '@cherrystudio/analytics-client';
 import { loggerService } from '@logger';
 import * as Application from 'expo-application';
@@ -166,7 +167,7 @@ export class AnalyticsService extends BaseService implements Activatable {
     const { dataCollectionEnabled, policyVersion } = application
       .get('PreferenceService')
       .getMultipleCached(CONSENT_PREFERENCE_KEYS);
-    this.desiredEnabled = isDataCollectionConsented(dataCollectionEnabled, policyVersion);
+    this.desiredEnabled = !isDenarIntegratedPreview && isDataCollectionConsented(dataCollectionEnabled, policyVersion);
     return this.run(async () => {
       if (this.desiredEnabled) await this.activate();
       else await this.deactivate();

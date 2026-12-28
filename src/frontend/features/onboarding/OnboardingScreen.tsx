@@ -1,3 +1,5 @@
+import { openDenarSync } from '@/frontend/appShell/denar/openDenarSync';
+import { isDenarIntegratedPreview } from '@/shared/utils/denarBuild';
 import { FirstUse, useToast } from '@cherrystudio/ui/components';
 import { ContentStack } from '@cherrystudio/ui/layout';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
@@ -21,6 +23,58 @@ type PendingAction = 'sign-in' | 'sso' | 'inspect' | 'byok' | 'skip' | 'continue
 
 /** Single-screen first-use setup: hero login with inline privacy consent, BYOK provider, private deployment, or skip. */
 export function OnboardingScreen() {
+  return isDenarIntegratedPreview ? <DenarOnboardingScreen /> : <CherryOnboardingScreen />;
+}
+
+function DenarOnboardingScreen() {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const router = useRouter();
+  const progress = useOnboardingProgress();
+  const privacy = usePrivacyConsent();
+  const active = useRef(false);
+  const [busy, setBusy] = useState(false);
+  if (progress.status === 'completed' || progress.status === 'skipped') return <Redirect href="/" />;
+  const run = async (action: 'sync' | 'provider' | 'skip') => {
+    if (active.current) return;
+    active.current = true;
+    setBusy(true);
+    try {
+      if (!(await privacy.decline())) {
+        toast.show({ label: t('privacyConsent.saveFailed'), variant: 'danger' });
+        return;
+      }
+      if (action === 'sync') {
+        // Returning from the native activity does not prove sign-in or restore succeeded.
+        await openDenarSync();
+      } else if (action === 'provider') {
+        if (await progress.advance('pending')) router.replace('/onboarding/provider');
+      } else {
+        await progress.skip();
+      }
+    } finally {
+      active.current = false;
+      setBusy(false);
+    }
+  };
+  return (
+    <OnboardingPage
+      title="Welcome to Denar AI"
+      description="Open your encrypted Denar conversations or set up a provider for local chats. The two workspaces are separate in this preview."
+      variant="welcome"
+      testID="denar-onboarding"
+      footer={<>
+        <FirstUse.Button disabled={busy} onPress={() => void run('sync')}>Continue with Google</FirstUse.Button>
+        <FirstUse.Button variant="secondary" disabled={busy} onPress={() => void run('provider')}>
+          {t('onboarding.account.useOwnProvider')}
+        </FirstUse.Button>
+        <FirstUse.QuietActions actions={[{ disabled: busy, label: t('onboarding.skipSetup'), onPress: () => void run('skip'), testID: 'denar-skip' }]} />
+      </>}
+    />
+  );
+}
+
+function CherryOnboardingScreen() {
   const { t } = useTranslation();
   const { toast } = useToast();
   const router = useRouter();

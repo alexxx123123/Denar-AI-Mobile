@@ -6,7 +6,8 @@ import { isCloudDistributionChannel } from './src/shared/contracts/cloudDistribu
 import { APP_LANGUAGES } from './src/shared/utils/languages';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
-  const profile = process.env.PROFILE ?? 'production';
+  const denar = process.env.DENAR_INTEGRATED_PREVIEW === '1';
+  const profile = denar ? 'preview' : (process.env.PROFILE ?? 'production');
   if (!['development', 'preview', 'production'].includes(profile)) {
     throw new Error(`Unknown PROFILE: ${profile}. Expected development, preview, or production.`);
   }
@@ -52,7 +53,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ),
   };
 
-  return {
+  const resolved: ExpoConfig = {
     ...config,
     name:
       profile === 'development'
@@ -112,6 +113,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ]
       .filter((plugin) => {
         const name = Array.isArray(plugin) ? plugin[0] : plugin;
+        if (denar && [
+          './plugins/withCloudSigning',
+          './scripts/withWechatPay.js',
+          './scripts/withAlipayQueries.js',
+          './scripts/withUuRemote.js',
+        ].includes(name)) return false;
         return name !== '@sentry/react-native/expo' || reporting.services.sentry;
       })
       .map((plugin) => {
@@ -138,6 +145,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
               ...plugin[1],
               android: {
                 ...plugin[1].android,
+                ...(denar ? { usesCleartextTraffic: false } : {}),
                 enableMinifyInReleaseBuilds: profile === 'production',
                 enableShrinkResourcesInReleaseBuilds: profile === 'production',
                 // Compressed native libraries only help direct APK downloads; the Google Play profile opts out.
@@ -146,6 +154,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
               },
             },
           ];
+        }
+        if (denar && Array.isArray(plugin) && plugin[0] === 'expo-splash-screen') {
+          return [plugin[0], { ...plugin[1], image: './assets/denar-mobile.png' }];
         }
         if (Array.isArray(plugin) && plugin[0] === 'expo-widgets') {
           return [
@@ -193,5 +204,31 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       },
     },
+  };
+  if (!denar) return resolved;
+  // Do not contact upstream OTA or account/configuration services in Denar.
+  const denarExtra = { ...resolved.extra };
+  delete denarExtra.eas;
+  delete denarExtra.configServiceOrigin;
+  delete denarExtra.cloudDistributionChannel;
+  return {
+    ...resolved,
+    name: 'Denar AI',
+    slug: 'denar-ai',
+    version: '0.3.0',
+    scheme: 'denar-ai',
+    icon: './assets/denar-mobile.png',
+    updates: { enabled: false, checkAutomatically: 'NEVER' },
+    android: {
+      ...resolved.android,
+      package: 'ai.denar.mobile',
+      versionCode: 3,
+      adaptiveIcon: {
+        foregroundImage: './assets/denar-mobile.png',
+        backgroundColor: '#101819',
+      },
+    },
+    extra: { ...denarExtra, denarIntegratedPreview: true, isApkUpdatesEnabled: false },
+    plugins: [...(resolved.plugins ?? []), './plugins/withDenarAndroid.js'],
   };
 };

@@ -1,3 +1,5 @@
+import { openDenarSync } from '@/frontend/appShell/denar/openDenarSync';
+import { isDenarIntegratedPreview } from '@/shared/utils/denarBuild';
 import ActivityIcon from '@cherrystudio/app-icons/icons/activity';
 import BellIcon from '@cherrystudio/app-icons/icons/bell';
 import Building2Icon from '@cherrystudio/app-icons/icons/building-2';
@@ -101,6 +103,11 @@ export default function SettingsScreen() {
   return (
     <ContentStack size="fill">
       <SettingsScrollPage layout="overview" headerProps={{}}>
+        {isDenarIntegratedPreview ? (
+          <Section>
+            <Section.Item label="Google sync" description="Encrypted Denar chats and projects" leading={<Glyph icon={CloudIcon} />} onPress={() => void openDenarSync()} showChevron testID="denar-google-sync" />
+          </Section>
+        ) : (
         <Section>
           {!account.isSignedIn && !account.isEnterprise ? (
             <AvatarTrigger.Row
@@ -160,6 +167,7 @@ export default function SettingsScreen() {
             />
           ) : null}
         </Section>
+        )}
         <Section>
           <Section.Item
             accessibilityLabel={t('settings.items.modelService')}

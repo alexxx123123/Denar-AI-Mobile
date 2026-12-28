@@ -1,3 +1,7 @@
+import CloudIcon from '@cherrystudio/app-icons/icons/cloud';
+import { AvatarTrigger, Drawer } from '@cherrystudio/ui/components';
+import { openDenarSync } from '@/frontend/appShell/denar/openDenarSync';
+import { isDenarIntegratedPreview } from '@/shared/utils/denarBuild';
 import { AccountAvatarMenu } from '@/frontend/appShell/cloud';
 
 import { useSidebarActions } from '../context';
@@ -13,6 +17,11 @@ export function SidebarProfileButton({ disabled }: SidebarProfileButtonProps) {
   const { openSettingsSubpage, prepareAccountNavigation } =
     useSidebarActions('SidebarProfileButton');
 
+  if (isDenarIntegratedPreview) return (
+    <AvatarTrigger.CapsuleButton accessibilityLabel="Google sync" disabled={disabled} onPress={() => void openDenarSync()} variant="icon" testID="denar-sidebar-sync">
+      <Drawer.Glyph icon={CloudIcon} />
+    </AvatarTrigger.CapsuleButton>
+  );
   return (
     <AccountAvatarMenu
       active={presence !== 'closed'}

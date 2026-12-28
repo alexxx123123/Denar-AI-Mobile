@@ -1,0 +1,89 @@
+name: Denar Android integrated UI candidate
+on:
+  push:
+    branches: [denar-dev]
+    paths:
+      - app.config.ts
+      - assets/denar-mobile.png
+      - plugins/withDenarAndroid.js
+      - plugins/denarAndroidTransforms.js
+      - src/**
+      - packages/**
+      - scripts/__tests__/denar-android-bridge.test.cjs
+      - .github/workflows/denar-mobile-ui-candidate.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: denar-integrated-ui-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DENAR_INTEGRATED_PREVIEW: '1'
+      PROFILE: preview
+      REPORTING_ENABLED: 'false'
+      APK_UPDATES_ENABLED: 'false'
+      DOMESTIC_STORES_ENABLED: 'false'
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      EXPO_NO_TELEMETRY: '1'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Native sync bridge regression checks
+        run: node --test scripts/__tests__/denar-android-bridge.test.cjs
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck app
+        run: pnpm typecheck:app
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37 build-tools;37.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Generate Android project
+        run: pnpm exec expo prebuild --platform android --no-install --clean
+      - name: Build integrated Android application (internal only)
+        working-directory: android
+        run: ./gradlew :app:assembleRelease --no-daemon
+      - name: Verify manifest and package, record APK hash
+        shell: bash
+        run: |
+          mkdir -p candidate
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$apk" ]; then apk=android/app/build/outputs/apk/release/app-release-unsigned.apk; fi
+          test -f "$apk"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" > candidate/badging.txt
+          grep -F "package: name='ai.denar.mobile' versionCode='3' versionName='0.3.0'" candidate/badging.txt
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump xmltree "$apk" AndroidManifest.xml > candidate/manifest.txt
+          grep -F 'ai.denar.mobile.DenarSyncActivity' candidate/manifest.txt
+          python - <<'PY'
+          from pathlib import Path
+          s = Path('candidate/manifest.txt').read_text()
+          activity = next((block for block in s.split('E: activity ') if 'ai.denar.mobile.DenarSyncActivity' in block), '')
+          for text, attribute in [(activity, 'android:exported'), (s, 'android:allowBackup'), (s, 'android:usesCleartextTraffic')]:
+              matches = [l.strip() for l in text.splitlines() if 'A: ' + attribute + '(' in l]
+              assert len(matches) == 1 and matches[0].endswith('=0x0') or len(matches) == 1 and matches[0].endswith(')0x0'), (attribute, matches)
+          PY
+          cp "$apk" candidate/Denar-UI-INTERNAL-UNVERIFIED-SIGNING.apk
+          (cd candidate && sha256sum *.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: denar-ui-internal-candidate
+          path: candidate/
+          retention-days: 7
+          if-no-files-found: error

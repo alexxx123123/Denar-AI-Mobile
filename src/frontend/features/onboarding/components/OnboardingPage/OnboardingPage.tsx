@@ -1,3 +1,5 @@
+import { Image } from 'react-native';
+import { isDenarIntegratedPreview } from '@/shared/utils/denarBuild';
 import { FirstUse, type FirstUseProps } from '@cherrystudio/ui/components';
 import { useTranslation } from 'react-i18next';
 
@@ -15,7 +17,10 @@ export function OnboardingPage({ onBack, ...props }: OnboardingPageProps) {
   return (
     <FirstUse
       {...props}
-      brandName="Cherry Studio"
+      brandName={isDenarIntegratedPreview ? 'Denar AI' : 'Cherry Studio'}
+      brandMark={isDenarIntegratedPreview ? (size) => (
+        <Image source={require('@/assets/denar-mobile.png')} style={{ width: size, height: size, borderRadius: size / 5 }} />
+      ) : undefined}
       startupCoverVisible={startupCoverVisible}
       back={
         onBack ? { label: t('common.back'), onPress: onBack, testID: 'onboarding-back' } : undefined

@@ -1,3 +1,4 @@
+import { isDenarIntegratedPreview } from '@/shared/utils/denarBuild';
 import SearchIcon from '@cherrystudio/app-icons/icons/search';
 import XIcon from '@cherrystudio/app-icons/icons/x';
 import { Drawer, type MenuItem, Surface } from '@cherrystudio/ui/components';
@@ -73,7 +74,7 @@ export const SidebarHeader = memo(function SidebarHeader({ overPhoto }: { overPh
   );
 });
 
-const brand = 'Cherry Studio';
+const brand = isDenarIntegratedPreview ? 'Denar AI' : 'Cherry Studio';
 /**
  * The title names whose chats the drawer shows: the brand for this phone, or the selected desktop.
  * Once a desktop is paired it becomes the device switcher; until then it stays plain text.

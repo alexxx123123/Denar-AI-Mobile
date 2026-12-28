@@ -1,3 +1,5 @@
+import { isDenarIntegratedPreview } from '@/shared/utils/denarBuild';
+import { Typography } from '@cherrystudio/ui/components';
 import { Section, useToast } from '@cherrystudio/ui/components';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -50,6 +52,11 @@ export default function PrivacySettingsScreen() {
     }
   };
 
+  if (isDenarIntegratedPreview) return (
+    <SettingsScrollPage headerProps={{ title: t('settings.privacy.title') }}>
+      <Typography.Body>Upstream analytics and crash reporting are disabled in this Denar preview.</Typography.Body>
+    </SettingsScrollPage>
+  );
   return (
     <SettingsScrollPage headerProps={{ title: t('settings.privacy.title') }}>
       <Section>

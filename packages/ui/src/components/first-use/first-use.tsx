@@ -63,6 +63,7 @@ export type FirstUseProps = {
   footer?: ReactNode;
   back?: { onPress: () => void; label: string; testID?: string };
   brandName: string;
+  brandMark?: (size: number) => ReactNode;
   startupCoverVisible: boolean;
   step?: { current: number; total: number; label: string };
   testID?: string;
@@ -81,6 +82,7 @@ function Page({
   footer,
   back,
   brandName,
+  brandMark,
   startupCoverVisible,
   step,
   testID,
@@ -195,7 +197,7 @@ function Page({
                 onLayout={measure}
                 style={{ height: DOCK_SIZE, width: DOCK_SIZE * LOGO_ASPECT_RATIO }}
               >
-                {!hasHeroMotion ? <OnboardingMark size={DOCK_SIZE} /> : null}
+                {!hasHeroMotion ? (brandMark ? brandMark(DOCK_SIZE) : <OnboardingMark size={DOCK_SIZE} />) : null}
               </View>
               {!welcome ? <Typography.Heading>{brandName}</Typography.Heading> : null}
             </Inline>
@@ -283,7 +285,7 @@ function Page({
               pointerEvents="none"
               style={[{ transformOrigin: 'top left' }, markStyle]}
             >
-              {reducedMotion ? (
+              {brandMark ? brandMark(HERO_SIZE) : reducedMotion ? (
                 <OnboardingMark />
               ) : (
                 <LogoDrawAnimation ref={attachLogo} autoPlay={autoPlay} size={HERO_SIZE} />

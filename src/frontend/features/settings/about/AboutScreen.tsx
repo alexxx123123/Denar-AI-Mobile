@@ -1,3 +1,4 @@
+import { isDenarIntegratedPreview } from '@/shared/utils/denarBuild';
 import GithubIcon from '@cherrystudio/app-icons/icons/github';
 import GlobeIcon from '@cherrystudio/app-icons/icons/globe';
 import HistoryIcon from '@cherrystudio/app-icons/icons/history';
@@ -32,7 +33,7 @@ const APP_BUILD = Application.nativeBuildVersion;
 const APP_PROFILE = Constants.expoConfig?.extra?.sentryEnvironment;
 const SUPPORT_EMAIL = 'support@cherry-ai.com';
 const ABOUT_LINKS = {
-  repository: 'https://github.com/CherryHQ/cherry-studio-app',
+  repository: isDenarIntegratedPreview ? 'https://github.com/alexxx123123/Denar-AI-Mobile' : 'https://github.com/CherryHQ/cherry-studio-app',
   website: 'https://www.cherry-ai.com/',
 } as const;
 
@@ -88,11 +89,17 @@ export default function AboutSettingsScreen() {
       >
         <BrandAvatar.Signature source={getAppLogo()}>
           <ContentStack align="center" gap="tight">
-            <Typography.SubsectionTitle>{t('common.cherryStudio')}</Typography.SubsectionTitle>
+            <Typography.SubsectionTitle>{isDenarIntegratedPreview ? 'Denar AI' : t('common.cherryStudio')}</Typography.SubsectionTitle>
             <Typography.Description align="center">{versionDetails}</Typography.Description>
           </ContentStack>
         </BrandAvatar.Signature>
 
+        {isDenarIntegratedPreview ? (
+          <Section>
+            <Section.Item label={t('appUpdate.check')} leading={<Glyph icon={RefreshCwIcon} />} onPress={() => openLink(ABOUT_LINKS.repository + '/releases')} />
+            <Section.Item label="Source and licence" leading={<Glyph icon={GithubIcon} />} onPress={() => openLink(ABOUT_LINKS.repository + '/blob/denar-dev/LICENSE')} />
+          </Section>
+        ) : (
         <Section>
           {isEnabled ? (
             <Section.Item
@@ -135,6 +142,7 @@ export default function AboutSettingsScreen() {
             onPress={() => openLink(ABOUT_LINKS.website)}
           />
         </Section>
+        )}
       </SettingsScrollPage>
     </>
   );

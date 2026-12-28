@@ -1,3 +1,4 @@
+import { isDenarIntegratedPreview } from '@/shared/utils/denarBuild';
 import type { AppLanguage } from '@/shared/utils/languages';
 
 export type TranslationCatalog = Record<string, string>;
@@ -22,5 +23,6 @@ const localeLoaders: Record<AppLanguage, () => TranslationCatalog> = {
 };
 
 export function loadLocaleCatalog(language: AppLanguage): TranslationCatalog {
-  return localeLoaders[language]();
+  const catalog = localeLoaders[language]();
+  return isDenarIntegratedPreview ? { ...catalog, 'common.cherryStudio': 'Denar AI' } : catalog;
 }
