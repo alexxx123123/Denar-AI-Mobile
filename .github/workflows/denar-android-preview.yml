@@ -52,7 +52,7 @@ jobs:
           packages: platform-tools
       - name: Prepare Android SDK
         run: |
-          sdkmanager "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
       - name: Generate native app
         run: pnpm exec expo prebuild --platform android --no-install --clean
       - name: Compile ARM64 standalone APK (test signing only)
@@ -63,7 +63,7 @@ jobs:
           set -euo pipefail
           apk=android/app/build/outputs/apk/release/app-release.apk
           test -s "$apk"
-          export PATH="$ANDROID_HOME/build-tools/37.0.0:$PATH"
+          export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
           apksigner verify --verbose "$apk"
           aapt dump badging "$apk" | tee "$RUNNER_TEMP/denar-badging.txt"
           grep -q "package: name='com.denarai.mobile.preview'" "$RUNNER_TEMP/denar-badging.txt"
