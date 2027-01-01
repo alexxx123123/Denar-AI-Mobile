@@ -15,7 +15,7 @@ export function OnboardingPage({ onBack, ...props }: OnboardingPageProps) {
   return (
     <FirstUse
       {...props}
-      brandName="Cherry Studio"
+      brandName="Denar AI"
       startupCoverVisible={startupCoverVisible}
       back={
         onBack ? { label: t('common.back'), onPress: onBack, testID: 'onboarding-back' } : undefined

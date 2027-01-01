@@ -1,0 +1,79 @@
+name: Denar Android preview
+on:
+  push:
+    branches: [denar-mobile-dev]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: denar-android-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    if: github.repository == 'alexxx123123/Denar-AI-Mobile'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PROFILE: preview
+      CI: 'true'
+      ANYDOC_SKIP_IOS_CORE: '1'
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      SENTRY_DISABLE_NATIVE_DEBUG_UPLOAD: 'true'
+      EXPO_NO_TELEMETRY: '1'
+      GRADLE_OPTS: '-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 12.2.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.19.0
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check isolated Denar configuration
+        run: |
+          pnpm exec expo config --json > "$RUNNER_TEMP/denar-config.json"
+          node scripts/checkDenarPreview.mjs "$RUNNER_TEMP/denar-config.json"
+      - name: Verify app types and provider/pairing contracts
+        run: |
+          pnpm typecheck:app
+          pnpm exec jest --runInBand src/backend/ai/provider/__tests__/providerConnection.test.ts src/backend/services/desktopConnections/__tests__/remoteSocket.test.ts
+      - name: Prepare Android SDK
+        run: |
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+      - name: Generate native app
+        run: pnpm exec expo prebuild --platform android --no-install --clean
+      - name: Compile ARM64 standalone APK (test signing only)
+        working-directory: android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
+      - name: Verify and checksum APK
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          test -s "$apk"
+          export PATH="$ANDROID_HOME/build-tools/37.0.0:$PATH"
+          apksigner verify --verbose "$apk"
+          aapt dump badging "$apk" | tee "$RUNNER_TEMP/denar-badging.txt"
+          grep -q "package: name='com.denarai.mobile.preview'" "$RUNNER_TEMP/denar-badging.txt"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/denar-apk-entries.txt"
+          grep '^lib/arm64-v8a/.*\.so$' "$RUNNER_TEMP/denar-apk-entries.txt" > "$RUNNER_TEMP/denar-native-libs.txt"
+          grep -q '^assets/index.android.bundle$' "$RUNNER_TEMP/denar-apk-entries.txt"
+          mkdir -p dist/denar-preview
+          cp "$apk" dist/denar-preview/Denar-AI-Android-v0.1.0-preview-arm64.apk
+          cd dist/denar-preview
+          sha256sum *.apk > SHA256SUMS.txt
+      - name: Upload Android preview
+        uses: actions/upload-artifact@v7
+        with:
+          name: Denar-AI-Android-preview-${{ github.run_number }}
+          path: dist/denar-preview/
+          if-no-files-found: error
+          retention-days: 14

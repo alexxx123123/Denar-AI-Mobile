@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Cherry Studio",
-    "slug": "cherry-studio",
-    "version": "0.7.3",
+    "name": "Denar AI",
+    "slug": "denar-ai-mobile",
+    "version": "0.1.0",
     "locales": {
       "de": "./assets/permissions/locales/de.json",
       "el": "./assets/permissions/locales/el.json",
@@ -23,24 +23,21 @@
       "policy": "fingerprint"
     },
     "updates": {
-      "url": "https://u.expo.dev/80096eaf-3ad0-4b87-a466-15f04da1bacc",
-      "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0,
-      "enableBsdiffPatchSupport": true
+      "enabled": false,
+      "checkAutomatically": "NEVER"
     },
     "orientation": "default",
-    "icon": "./assets/icon.png",
-    "scheme": "cherrystudio",
+    "icon": "./assets/denar-icon.png",
+    "scheme": "denarai",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "requireFullScreen": false,
       "icon": {
-        "light": "./assets/icon-light.png",
-        "dark": "./assets/icon-dark.png"
+        "light": "./assets/denar-icon.png",
+        "dark": "./assets/denar-icon.png"
       },
-      "bundleIdentifier": "com.cherryai.cherrystudio-app",
-      "appleTeamId": "87242QY66T",
+      "bundleIdentifier": "com.denarai.mobile",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -75,13 +72,17 @@
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeProductInteraction",
             "NSPrivacyCollectedDataTypeLinked": false,
             "NSPrivacyCollectedDataTypeTracking": false,
-            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAnalytics"]
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAnalytics"
+            ]
           },
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeDeviceID",
             "NSPrivacyCollectedDataTypeLinked": false,
             "NSPrivacyCollectedDataTypeTracking": false,
-            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAnalytics"]
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAnalytics"
+            ]
           },
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePurchaseHistory",
@@ -95,21 +96,29 @@
         "NSPrivacyAccessedAPITypes": [
           {
             "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
-            "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
           },
           {
             "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
-            "NSPrivacyAccessedAPITypeReasons": ["35F9.1"]
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
           },
           {
             "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
-            "NSPrivacyAccessedAPITypeReasons": ["C617.1"]
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
           }
         ]
       },
       "entitlements": {
         "com.apple.developer.healthkit": true,
-        "com.apple.security.application-groups": ["group.com.cherryai.cherrystudio-app"]
+        "com.apple.security.application-groups": [
+          "group.com.denarai.mobile"
+        ]
       },
       "infoPlist": {
         "UISupportedInterfaceOrientations": [
@@ -123,24 +132,24 @@
           "UIInterfaceOrientationLandscapeLeft",
           "UIInterfaceOrientationLandscapeRight"
         ],
-        "NSCalendarsWriteOnlyAccessUsageDescription": "Cherry Studio adds calendar events you request in chat, such as a meeting tomorrow at 10 AM, using details from your selected AI service.",
-        "NSHealthShareUsageDescription": "Cherry Studio reads the Apple Health data you select when you ask in chat, such as summarizing your sleep and steps over the past week, and with your approval sends it to your selected AI service for analysis.",
-        "NSHealthUpdateUsageDescription": "Cherry Studio reads selected Apple Health data to answer your health and fitness questions. It does not save or modify data in Apple Health.",
-        "NSLocalNetworkUsageDescription": "Allow Cherry Studio to connect to the Cherry Studio desktop app, AI providers, MCP servers, and SSH devices such as routers and NAS on your local network.",
-        "NSBonjourServices": ["_cherry-remote._tcp"],
+        "NSCalendarsWriteOnlyAccessUsageDescription": "Denar AI adds calendar events you request in chat, such as a meeting tomorrow at 10 AM, using details from your selected AI service.",
+        "NSHealthShareUsageDescription": "Denar AI reads the Apple Health data you select when you ask in chat, such as summarizing your sleep and steps over the past week, and with your approval sends it to your selected AI service for analysis.",
+        "NSHealthUpdateUsageDescription": "Denar AI reads selected Apple Health data to answer your health and fitness questions. It does not save or modify data in Apple Health.",
+        "NSLocalNetworkUsageDescription": "Allow Denar AI to connect to the Denar AI desktop app, AI providers, MCP servers, and SSH devices such as routers and NAS on your local network.",
+        "NSBonjourServices": [
+          "_cherry-remote._tcp"
+        ],
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         },
-        "UIBackgroundModes": ["audio", "processing"]
+        "UIBackgroundModes": [
+          "audio",
+          "processing"
+        ]
       }
     },
     "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "monochromeImage": "./assets/adaptive-icon-monochrome.png",
-        "backgroundColor": "#F65D5D"
-      },
-      "package": "com.cherryai.cherrystudio_app",
+      "package": "com.denarai.mobile",
       "predictiveBackGestureEnabled": false,
       "blockedPermissions": [
         "android.permission.RECEIVE_BOOT_COMPLETED",
@@ -155,11 +164,12 @@
         "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
         "android.permission.WAKE_LOCK",
         "android.permission.POST_NOTIFICATIONS"
-      ]
+      ],
+      "versionCode": 1
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/icon.png"
+      "favicon": "./assets/denar-icon.png"
     },
     "plugins": [
       "expo-router",
@@ -175,23 +185,6 @@
       "./scripts/withSystemIntegration.js",
       "./scripts/withTabletOrientation.js",
       [
-        "@sentry/react-native/expo",
-        {
-          "url": "https://sentry.io/",
-          "organization": "cherryai",
-          "project": "cherry-studio-app",
-          "experimental_android": {
-            "enableAndroidGradlePlugin": true,
-            "includeProguardMapping": true,
-            "autoUploadProguardMapping": true,
-            "uploadNativeSymbols": true,
-            "autoUploadNativeSymbols": true,
-            "includeNativeSources": true,
-            "includeSourceContext": true
-          }
-        }
-      ],
-      [
         "expo-widgets",
         {
           "enablePushNotifications": false
@@ -201,7 +194,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FFFFFF",
-          "image": "./assets/icon.png",
+          "image": "./assets/denar-icon.png",
           "imageWidth": 96,
           "resizeMode": "contain",
           "dark": {
@@ -214,8 +207,8 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Cherry Studio to scan desktop pairing QR codes and take photos for chat messages and drawings.",
-          "microphonePermission": "Allow Cherry Studio to use the microphone for voice input.",
+          "cameraPermission": "Allow Denar AI to scan desktop pairing QR codes and take photos for chat messages and drawings.",
+          "microphonePermission": "Allow Denar AI to use the microphone for voice input.",
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
@@ -224,8 +217,8 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "Cherry Studio reads and manages calendar events you request in chat, such as reviewing today's schedule or rescheduling a meeting, and sends relevant event details to your selected AI service.",
-          "remindersPermission": "Cherry Studio reads and manages reminders you request in chat, such as listing today's tasks or adding a grocery reminder, and sends relevant reminder details to your selected AI service."
+          "calendarPermission": "Denar AI reads and manages calendar events you request in chat, such as reviewing today's schedule or rescheduling a meeting, and sends relevant event details to your selected AI service.",
+          "remindersPermission": "Denar AI reads and manages reminders you request in chat, such as listing today's tasks or adding a grocery reminder, and sends relevant reminder details to your selected AI service."
         }
       ],
       [
@@ -236,30 +229,32 @@
           "isIosBackgroundLocationEnabled": false,
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
-          "motionUsagePermission": "Cherry Studio does not read or track your motion and fitness activity. This permission description is required by the location service included in the app.",
-          "locationWhenInUsePermission": "Cherry Studio sends your current location and address, when requested, to your selected AI service to answer questions such as finding nearby restaurants, only while you use the app."
+          "motionUsagePermission": "Denar AI does not read or track your motion and fitness activity. This permission description is required by the location service included in the app.",
+          "locationWhenInUsePermission": "Denar AI sends your current location and address, when requested, to your selected AI service to answer questions such as finding nearby restaurants, only while you use the app."
         }
       ],
       "expo-document-picker",
       [
         "expo-font",
         {
-          "fonts": ["./assets/fonts/GeistMono-Regular.ttf"]
+          "fonts": [
+            "./assets/fonts/GeistMono-Regular.ttf"
+          ]
         }
       ],
       "expo-image",
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Cherry Studio to preview and select photos for drawings and chat messages.",
-          "cameraPermission": "Allow Cherry Studio to scan desktop pairing QR codes and take photos for chat messages and drawings.",
-          "microphonePermission": "Allow Cherry Studio to use the microphone for voice input."
+          "photosPermission": "Allow Denar AI to preview and select photos for drawings and chat messages.",
+          "cameraPermission": "Allow Denar AI to scan desktop pairing QR codes and take photos for chat messages and drawings.",
+          "microphonePermission": "Allow Denar AI to use the microphone for voice input."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Allow Cherry Studio to use the microphone for voice input.",
+          "microphonePermission": "Allow Denar AI to use the microphone for voice input.",
           "recordAudioAndroid": true,
           "enableBackgroundRecording": false,
           "enableBackgroundPlayback": false
@@ -268,8 +263,8 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Allow Cherry Studio to use the microphone for voice input.",
-          "speechRecognitionPermission": "Allow Cherry Studio to turn your speech into text for voice input.",
+          "microphonePermission": "Allow Denar AI to use the microphone for voice input.",
+          "speechRecognitionPermission": "Allow Denar AI to turn your speech into text for voice input.",
           "androidSpeechServicePackages": [
             "com.google.android.googlequicksearchbox",
             "com.google.android.as",
@@ -280,16 +275,13 @@
       [
         "expo-media-library",
         {
-          "photosPermission": "Allow Cherry Studio to preview photos for drawings and chat messages.",
-          "savePhotosPermission": "Cherry Studio saves images to your photo library when you choose Save, such as a generated drawing or an image from chat.",
+          "photosPermission": "Allow Denar AI to preview photos for drawings and chat messages.",
+          "savePhotosPermission": "Denar AI saves images to your photo library when you choose Save, such as a generated drawing or an image from chat.",
           "preventAutomaticLimitedAccessAlert": true,
           "granularPermissions": []
         }
       ],
       "expo-web-browser",
-      "./scripts/withUuRemote.js",
-      "./scripts/withAlipayQueries.js",
-      "./scripts/withWechatPay.js",
       [
         "expo-build-properties",
         {
@@ -314,25 +306,6 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "extra": {
-      "eas": {
-        "projectId": "80096eaf-3ad0-4b87-a466-15f04da1bacc",
-        "build": {
-          "experimental": {
-            "ios": {
-              "appExtensions": [
-                {
-                  "targetName": "ExpoWidgetsTarget",
-                  "bundleIdentifier": "com.cherryai.cherrystudio-app.ExpoWidgetsTarget",
-                  "entitlements": {
-                    "com.apple.security.application-groups": ["group.com.cherryai.cherrystudio-app"]
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    }
+    "extra": {}
   }
 }
