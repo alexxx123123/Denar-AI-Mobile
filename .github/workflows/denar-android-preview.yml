@@ -11,7 +11,7 @@ concurrency:
 jobs:
   android:
     if: github.repository == 'alexxx123123/Denar-AI-Mobile'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
       PROFILE: preview
@@ -46,6 +46,10 @@ jobs:
         run: |
           pnpm typecheck:app
           pnpm exec jest --runInBand src/backend/ai/provider/__tests__/providerConnection.test.ts src/backend/services/desktopConnections/__tests__/remoteSocket.test.ts
+      - name: Install Android command line tools
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: platform-tools
       - name: Prepare Android SDK
         run: |
           sdkmanager "platforms;android-37" "build-tools;37.0.0" "platform-tools"
