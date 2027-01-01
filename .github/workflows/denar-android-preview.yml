@@ -21,6 +21,7 @@ jobs:
       SENTRY_DISABLE_NATIVE_DEBUG_UPLOAD: 'true'
       EXPO_NO_TELEMETRY: '1'
       GRADLE_OPTS: '-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2'
+      DENAR_GRADLE_JVM_ARGS: '-Xmx4g -XX:MaxMetaspaceSize=2g -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8'
     steps:
       - uses: actions/checkout@v5
         with:
@@ -67,18 +68,20 @@ jobs:
           set -euo pipefail
           free -h
           df -h .
-          # Expo prebuild generates a 512 MiB metaspace cap; the full native graph exceeded it.
+          # Normalize the generated file even if Expo omitted its final newline.
+          # Verify every setting independently; a combined grep masked a missing heap setting.
           sed -i '/^org\.gradle\.jvmargs=/d; /^kotlin\.daemon\.jvmargs=/d; /^org\.gradle\.workers\.max=/d' gradle.properties
-          cat >> gradle.properties <<'EOF'
-          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=2g -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8
-          kotlin.daemon.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+ExitOnOutOfMemoryError
-          org.gradle.workers.max=2
-          EOF
-          grep -E '^(org\.gradle\.jvmargs|kotlin\.daemon\.jvmargs|org\.gradle\.workers\.max)=' gradle.properties
+          printf '\norg.gradle.jvmargs=%s\n' "$DENAR_GRADLE_JVM_ARGS" >> gradle.properties
+          printf '%s\n' 'kotlin.daemon.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+ExitOnOutOfMemoryError' 'org.gradle.workers.max=2' >> gradle.properties
+          grep -Fx "org.gradle.jvmargs=$DENAR_GRADLE_JVM_ARGS" gradle.properties
+          grep -Fx 'kotlin.daemon.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+ExitOnOutOfMemoryError' gradle.properties
+          grep -Fx 'org.gradle.workers.max=2' gradle.properties
+          test "$(grep -c '^org\.gradle\.jvmargs=' gradle.properties)" = 1
       - name: Compile ARM64 standalone APK (test signing only)
         timeout-minutes: 105
         working-directory: android
-        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --max-workers=2 --stacktrace
+        # The command-line system property also overrides any runner-global Gradle settings.
+        run: ./gradlew "-Dorg.gradle.jvmargs=$DENAR_GRADLE_JVM_ARGS" :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --max-workers=2 --stacktrace
       - name: Verify and checksum APK
         run: |
           set -euo pipefail
