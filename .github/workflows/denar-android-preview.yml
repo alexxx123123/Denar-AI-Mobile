@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: denar-android-preview-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   android:
     if: github.repository == 'alexxx123123/Denar-AI-Mobile'
@@ -46,7 +46,7 @@ jobs:
       - name: Verify app types and provider/pairing contracts
         run: |
           pnpm typecheck:app
-          pnpm exec jest --runInBand src/backend/ai/provider/__tests__/providerConnection.test.ts src/backend/services/desktopConnections/__tests__/remoteSocket.test.ts
+          pnpm exec jest --runInBand src/backend/ai/provider/__tests__/providerConnection.test.ts src/backend/services/desktopConnections/__tests__/remoteSocket.test.ts src/frontend/utils/__tests__/legalLinks.test.ts
       - name: Install Android command line tools
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         with:

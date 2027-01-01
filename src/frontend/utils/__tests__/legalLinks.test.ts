@@ -58,7 +58,7 @@ describe('getLegalLinkUrl', () => {
   it('points to expected legal and subscription benefit URLs', () => {
     expect(getLegalLinkUrl('legalCenter', { region: 'cn' })).toBe('https://cherryai.com.cn/legal');
     expect(getLegalLinkUrl('privacyPolicy', { region: 'cn' })).toBe(
-      'https://cherryai.com.cn/legal/cherrystudio/privacy',
+      'https://github.com/alexxx123123/Denar-AI-Mobile/blob/denar-mobile-dev/PRIVACY.md',
     );
     expect(getLegalLinkUrl('termsOfService', { region: 'cn' })).toBe(
       'https://cherryai.com.cn/legal/cherrystudio/terms',
@@ -75,7 +75,7 @@ describe('getLegalLinkUrl', () => {
 
     expect(getLegalLinkUrl('legalCenter', { region: 'global' })).toBe('https://cherryai.com/legal');
     expect(getLegalLinkUrl('privacyPolicy', { region: 'global' })).toBe(
-      'https://cherryai.com/legal/cherrystudio/privacy',
+      'https://github.com/alexxx123123/Denar-AI-Mobile/blob/denar-mobile-dev/PRIVACY.md',
     );
     expect(getLegalLinkUrl('termsOfService', { region: 'global' })).toBe(
       'https://cherryai.com/legal/cherrystudio/terms',

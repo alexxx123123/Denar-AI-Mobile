@@ -9,9 +9,11 @@ const {
 
 // Same provisioned Cherry client secret and suffix as PC. Keep the build value
 // out of Expo's public extra/OTA config; the native application owns signing.
-module.exports = function withDiagnostics(config) {
-  const secret =
-    process.env.CHERRYAI_CLIENT_SECRET || process.env.MAIN_VITE_CHERRYAI_CLIENT_SECRET || '';
+module.exports = function withDiagnostics(config, { disableUpstreamUpload = false } = {}) {
+  // Denar packages must not embed upstream upload credentials, even if inherited CI variables exist.
+  const secret = disableUpstreamUpload
+    ? ''
+    : process.env.CHERRYAI_CLIENT_SECRET || process.env.MAIN_VITE_CHERRYAI_CLIENT_SECRET || '';
   config = withInfoPlist(config, (mod) => {
     mod.modResults.CherryAIClientSecret = secret;
     return mod;

@@ -16,6 +16,10 @@ assert.ok(Object.values(config.extra.reporting.services).every((value) => value 
 assert.ok(!config.plugins.some((plugin) =>
   (Array.isArray(plugin) ? plugin[0] : plugin) === '@sentry/react-native/expo'
 ));
+assert.ok(config.plugins.some((plugin) =>
+  Array.isArray(plugin) && plugin[0] === './plugins/withDiagnostics' &&
+  plugin[1]?.disableUpstreamUpload === true
+), 'No upstream diagnostic upload credential');
 const buildProperties = config.plugins.find((plugin) =>
   Array.isArray(plugin) && plugin[0] === 'expo-build-properties'
 );

@@ -71,7 +71,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ...(config.plugins ?? []),
       '@preeternal/react-native-file-hash',
       '@siteed/sherpa-onnx.rn',
-      './plugins/withDiagnostics',
+      ['./plugins/withDiagnostics', { disableUpstreamUpload: true }],
       './plugins/withCloudSigning',
       ...(profile !== 'development' ? ['./plugins/withAndroidBaselineProfile'] : []),
       './modules/crash-reporting/app.plugin.js',

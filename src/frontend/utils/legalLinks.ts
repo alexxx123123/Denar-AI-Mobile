@@ -1,5 +1,5 @@
 /**
- * Regional legal, privacy policy, and subscription benefit addresses.
+ * Denar privacy disclosure and third-party subscription legal addresses.
  *
  * Domestic (`cn`) and international (`global`) legal centers live here as one
  * source of truth so all client privacy notices and subscription sheets share
@@ -14,10 +14,12 @@ export type LegalSiteContext = Readonly<{
   language?: string;
 }>;
 
+export const DENAR_PRIVACY_URL = 'https://github.com/alexxx123123/Denar-AI-Mobile/blob/denar-mobile-dev/PRIVACY.md';
+
 export const CHERRY_LEGAL_LINKS = {
   cn: {
     legalCenter: 'https://cherryai.com.cn/legal',
-    privacyPolicy: 'https://cherryai.com.cn/legal/cherrystudio/privacy',
+    privacyPolicy: DENAR_PRIVACY_URL,
     termsOfService: 'https://cherryai.com.cn/legal/cherrystudio/terms',
     accountPrivacyPolicy: 'https://cherryai.com.cn/legal/cherrystudio/account-privacy',
     subscriptionTerms: 'https://cherryai.com.cn/legal/cherrystudio/subscription-terms',
@@ -25,7 +27,7 @@ export const CHERRY_LEGAL_LINKS = {
   },
   global: {
     legalCenter: 'https://cherryai.com/legal',
-    privacyPolicy: 'https://cherryai.com/legal/cherrystudio/privacy',
+    privacyPolicy: DENAR_PRIVACY_URL,
     termsOfService: 'https://cherryai.com/legal/cherrystudio/terms',
     accountPrivacyPolicy: 'https://cherryai.com/legal/cherrystudio/account-privacy',
     subscriptionTerms: 'https://cherryai.com/legal/flash/subscription-terms',
@@ -48,7 +50,7 @@ export function resolveLegalSite(context?: LegalSiteContext): LegalSite {
   return tag === 'zh-cn' || /^zh-hans(?:-|$)/.test(tag) ? 'cn' : 'global';
 }
 
-/** Returns the regional Cherry legal or subscription benefit URL for `key`. */
+/** Returns the Denar privacy URL or a third-party subscription legal URL for `key`. */
 export function getLegalLinkUrl(key: LegalLinkKey, context?: LegalSiteContext): string {
   return CHERRY_LEGAL_LINKS[resolveLegalSite(context)][key];
 }
