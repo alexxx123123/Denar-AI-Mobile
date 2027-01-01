@@ -16,4 +16,11 @@ assert.ok(Object.values(config.extra.reporting.services).every((value) => value 
 assert.ok(!config.plugins.some((plugin) =>
   (Array.isArray(plugin) ? plugin[0] : plugin) === '@sentry/react-native/expo'
 ));
+const buildProperties = config.plugins.find((plugin) =>
+  Array.isArray(plugin) && plugin[0] === 'expo-build-properties'
+);
+assert.ok(buildProperties, 'Android build properties are required');
+assert.equal(buildProperties[1].android.compileSdkVersion, 37, 'Expo SDK 58 requires Android API 37');
+assert.equal(buildProperties[1].android.targetSdkVersion, 36, 'Keep Android runtime target unchanged');
+assert.equal(buildProperties[1].android.buildToolsVersion, '37.0.0');
 console.log('Denar Android preview configuration verified');
